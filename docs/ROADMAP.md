@@ -18,15 +18,17 @@ Status: implemented on `20261229`; store submission candidate.
 
 ## Phase 2 — deeper ATS production coverage
 
-- custom accessible ARIA/button/typeahead combobox support
+- accessible ARIA/button/typeahead combobox support (implemented in the
+  development candidate with scanner, filler, unit and real-Chromium coverage)
 - Add Another handling and controlled step transitions with explicit user action
 - controlled-input rerender recovery and duplicate-report prevention
 - authorised real-candidate validation on each named ATS
 - additional fixtures from first-party observations
 - user-visible diagnostics for unresolved widgets
 
-Status: deliberately not yet shipped; the current release reports unsupported
-widgets rather than claiming complete parity.
+Status: accessible combobox support implemented; non-ARIA bespoke widgets,
+Add Another and step transitions remain deliberately manual until first-party
+live observations are available.
 
 ## Phase 3 — documents and profile depth
 

@@ -152,4 +152,26 @@ describe("page scanner", () => {
     expect(startField?.contextHints).toContain("workExperience-1");
     expect(startField?.ariaLabel).toBe("Year");
   });
+
+  it("discovers accessible combobox triggers and input typeaheads", () => {
+    document.body.innerHTML = `
+      <span id="source-label">How did you hear about us?</span>
+      <button id="source-trigger" type="button" role="combobox"
+        aria-haspopup="listbox" aria-labelledby="source-label"
+        aria-controls="source-list" aria-expanded="false">Select one</button>
+      <ul id="source-list" role="listbox" hidden>
+        <li role="option">A friend</li>
+      </ul>
+      <input id="city-input" role="combobox" aria-label="City"
+        aria-autocomplete="list" />
+      <button id="disabled-trigger" role="combobox" aria-disabled="true">Select one</button>`;
+    const { fields } = scanDocument(document, { skipVisibility: true });
+    const trigger = fields.find((field) => field.id === "source-trigger");
+    expect(trigger?.kind).toBe("combobox");
+    expect(trigger?.label).toBe("How did you hear about us?");
+    expect(trigger?.hasValue).toBe(false);
+    const city = fields.find((field) => field.id === "city-input");
+    expect(city?.kind).toBe("combobox");
+    expect(fields.some((field) => field.id === "disabled-trigger")).toBe(false);
+  });
 });

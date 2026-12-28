@@ -71,6 +71,7 @@ export type FieldKind =
   | "select"
   | "checkbox"
   | "radio"
+  | "combobox"
   | "contenteditable"
   | "file";
 

@@ -9,6 +9,9 @@
       fieldset, .panel { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; }
       label { display: block; margin-top: 9px; font-weight: 600; }
       input, select, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 8px; font: inherit; }
+      .combobox-trigger { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 8px; font: inherit; text-align: left; background: #fff; border: 1px solid #94a3b8; border-radius: 4px; }
+      .combobox-list { position: relative; z-index: 2; margin: 4px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #94a3b8; border-radius: 6px; }
+      .combobox-list li { padding: 6px 8px; cursor: pointer; }
       .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     </style>
   </head>
@@ -48,8 +51,22 @@
             <input id="linkedin" type="url" />
           </div>
           <div>
-            <label for="hear-about-us">How did you hear about us?</label>
-            <input id="hear-about-us" />
+            <span id="hear-about-us-label">How did you hear about us?</span>
+            <button
+              id="hear-about-us"
+              class="combobox-trigger"
+              type="button"
+              role="combobox"
+              aria-haspopup="listbox"
+              aria-controls="hear-about-us-list"
+              aria-labelledby="hear-about-us-label"
+              aria-expanded="false"
+            >Select one</button>
+            <ul id="hear-about-us-list" class="combobox-list" role="listbox" hidden>
+              <li role="option" data-value="friend">A friend</li>
+              <li role="option" data-value="board">Job board</li>
+              <li role="option" data-value="search">Search engine</li>
+            </ul>
           </div>
           <div>
             <label for="office-preference">Which office location do you prefer?</label>
@@ -171,6 +188,26 @@
       document.getElementById("application-form").addEventListener("submit", (event) => {
         event.preventDefault();
         window.__submitted = true;
+      });
+      const sourceTrigger = document.getElementById("hear-about-us");
+      const sourceList = document.getElementById("hear-about-us-list");
+      sourceTrigger.addEventListener("click", () => {
+        const opening = sourceList.hidden;
+        sourceList.hidden = !opening;
+        sourceTrigger.setAttribute("aria-expanded", String(opening));
+      });
+      sourceTrigger.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          sourceList.hidden = true;
+          sourceTrigger.setAttribute("aria-expanded", "false");
+        }
+      });
+      sourceList.querySelectorAll('[role="option"]').forEach((option) => {
+        option.addEventListener("click", () => {
+          sourceTrigger.textContent = option.textContent;
+          sourceTrigger.setAttribute("aria-expanded", "false");
+          sourceList.hidden = true;
+        });
       });
     </script>
   </body>

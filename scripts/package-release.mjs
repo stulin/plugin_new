@@ -11,7 +11,7 @@ const dist = path.join(root, "dist");
 const outDir = path.join(root, "release");
 
 const build = spawnSync(process.execPath, [path.join(root, "scripts", "build.mjs")], {
-  env: { ...process.env, AUTOFILL_TEST_HOOKS: "0" },
+  env: { ...process.env, AUTOFILL_TEST_HOOKS: "0", APPLYLORE_SAMPLE_COMMERCE: "0" },
   stdio: "inherit",
 });
 if (build.status !== 0) process.exit(build.status ?? 1);

@@ -57,10 +57,12 @@ must be added to the privacy policy and processor agreements before launch.
 ## Building with a real checkout link
 
 The Buy Pro button is only shown when a checkout URL is injected at build time.
-The URL must be `https://`.
+The checkout URL must be `https://`; a private support email may also be
+injected and appears on the Pro screen as a `mailto:` link.
 
 ```powershell
 $env:APPLYLORE_CHECKOUT_URL = "https://your-checkout-url.example/pro"
+$env:APPLYLORE_SUPPORT_EMAIL = "support@your-domain.example"
 pnpm release
 ```
 
@@ -69,9 +71,40 @@ Pro product. The URL is embedded in the extension at build time; the extension
 does not call the checkout API or load third-party checkout scripts. Clicking
 the button opens the external page with `noopener,noreferrer`.
 
-If the variable is empty, the build succeeds for development and the Buy button
-is hidden. That build is not a monetised store candidate. Do not submit it as
-one.
+If the variables are empty, the build succeeds for development and the Buy
+button/support line are hidden. That build is not a monetised store candidate.
+Do not submit it as one.
+
+## Development and test samples
+
+While the operator has not yet created a merchant account, use the reserved
+test values below for UI and automated-test coverage:
+
+| Build input | Sample value |
+|---|---|
+| Checkout URL | `https://checkout.example.com/applylore-pro` |
+| Private support email | `support@example.com` |
+
+Build the sample UI with:
+
+```bash
+pnpm build:sample
+```
+
+The E2E suite builds with `AUTOFILL_TEST_HOOKS=1` and the sample commerce values,
+checks that the Buy Pro button is visible, checks the support `mailto:` link and
+opens the external checkout page. These values are deliberately non-routable
+reserved names. The production builder rejects `example.com`/`example.test`
+commerce values unless the sample mode is explicitly active, and
+`scripts/verify-dist.mjs` rejects a store release containing
+`checkout.example.com` or `support@example.com`. `pnpm release` forces the
+production path and rebuilds clean. Never submit a `build:sample` directory or
+ZIP.
+
+Before creating the paid final package, replace both samples with the real
+Paddle/MoR checkout URL and a real private support mailbox, then rebuild and
+update the public policy/terms contact text if it still points only to GitHub
+Issues.
 
 ## Issuing offline license keys
 

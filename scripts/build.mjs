@@ -6,12 +6,36 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const testHooks = process.env.AUTOFILL_TEST_HOOKS === "1";
-const checkoutUrl = (process.env.APPLYLORE_CHECKOUT_URL ?? "").trim();
+const sampleCommerce =
+  process.argv.includes("--sample") || process.env.APPLYLORE_SAMPLE_COMMERCE === "1";
+const sampleCheckout = "https://checkout.example.com/applylore-pro";
+const sampleSupportEmail = "support@example.com";
+const checkoutUrl = sampleCommerce
+  ? sampleCheckout
+  : (process.env.APPLYLORE_CHECKOUT_URL ?? "").trim();
+const supportEmail = sampleCommerce
+  ? sampleSupportEmail
+  : (process.env.APPLYLORE_SUPPORT_EMAIL ?? "").trim();
 if (checkoutUrl && !checkoutUrl.startsWith("https://")) {
   throw new Error("APPLYLORE_CHECKOUT_URL must be an https:// URL when set.");
 }
+if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+  throw new Error("APPLYLORE_SUPPORT_EMAIL must be an email address when set.");
+}
+if (
+  !sampleCommerce &&
+  !testHooks &&
+  (checkoutUrl === sampleCheckout ||
+    supportEmail === sampleSupportEmail ||
+    /(?:^|\/\/)(?:[^/]+\.)?example\.(?:com|test)(?:\/|$)/i.test(checkoutUrl) ||
+    /@example\.(?:com|test)$/i.test(supportEmail))
+) {
+  throw new Error("Sample commerce values must not be used in a production build.");
+}
 const define = {
   __APPLYLORE_CHECKOUT_URL__: JSON.stringify(checkoutUrl),
+  __APPLYLORE_SUPPORT_EMAIL__: JSON.stringify(supportEmail),
+  __APPLYLORE_SAMPLE_COMMERCE__: JSON.stringify(sampleCommerce),
 };
 const testTabPlugin = {
   name: "autofill-test-tab",
@@ -92,3 +116,6 @@ const summary = await count(dist);
 console.log(
   `Built dist/: ${summary.files} files, ${(summary.bytes / 1024).toFixed(1)} KiB`,
 );
+if (sampleCommerce) {
+  console.warn("Sample commerce build: checkout.example.com / support@example.com are test-only values.");
+}

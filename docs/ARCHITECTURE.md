@@ -26,7 +26,8 @@ array, non-empty string refs and bounded string values). Async fill handling
 always responds with a stable result and never reflects raw exception text.
 
 `src/content/scanner.ts` discovers inputs, selects, textareas, contenteditable
-regions and native radio groups, recursively including open shadow roots. It
+regions, native radio groups and ARIA/button combobox triggers, recursively
+including open shadow roots. It
 collects accessible labels, autocomplete tokens and automation/context hints. It
 walks ancestors for hidden/aria-hidden/opacity/display/visibility state and
 checks geometry to avoid invisible honeypots. Radio groups are keyed by root,
@@ -39,8 +40,11 @@ use the native prototype value setter and dispatch `input`/`change` events so
 React-style controlled inputs observe the change, then verify the value was
 accepted. Native selects and radio groups choose the closest unique option.
 Constrained date/month/number-style pickers and rich editors that cannot be
-written safely return an explicit unsupported result. Detached or changed
-radio groups are reported stale.
+written safely return an explicit unsupported result. Detached or changed radio
+groups are reported stale. Accessible comboboxes are opened through their
+trigger, `aria-controls`/`aria-owns` listboxes are inspected for visible enabled
+options, the best unique option is activated and the resulting trigger/input
+value is verified; no-option and unverifiable outcomes never claim success.
 
 ### Side panel
 
@@ -108,12 +112,14 @@ requires an explicit user check even when a value exists in the profile.
   license verification/expiry/tamper resistance.
 - jsdom tests cover scanner behaviour (labels, hidden ancestors, shadow roots,
   radio-group form scoping, Workday context), fillers (native events, selects,
-  checkboxes, radios, contenteditable, constrained/rejected fields, stale refs
-  and radio groups) and content protocol validation.
+  checkboxes, radios, accessible comboboxes/typeaheads, contenteditable,
+  constrained/rejected fields, stale refs and radio groups) and content
+  protocol validation.
 - `scripts/e2e-extension.mjs` loads a test-hook build in Chromium and runs the
-  real first-run vault setup, profile import, scan, saved-answer fill, native
-  field fill, sensitive-field protection, stale/unsupported checks and no-submit
-  assertion through the actual side-panel message path at a 380px viewport.
+  real first-run vault setup, profile import, scan, saved-answer fill through
+  an accessible combobox, native field fill, sensitive-field protection,
+  sample-commerce CTA checks, stale/unsupported checks and no-submit assertion
+  through the actual side-panel message path at a 380px viewport.
 - `tests/provenance.test.ts` and `scripts/verify-dist.mjs` enforce the source
   and clean-release gates described in `DIFFERENTIATION.md`.
 
@@ -125,12 +131,16 @@ when `SOURCE_DATE_EPOCH` is supplied) plus a SHA-256 manifest, containing only
 the runtime dist files. Test-hook code and `?tab=` support are compiled out by
 the default build. The environment
 variable `APPLYLORE_CHECKOUT_URL` opts in to showing the external Buy Pro button;
-it is not a runtime network call.
+it is not a runtime network call. `APPLYLORE_SUPPORT_EMAIL` optionally adds a
+`mailto:` support line on the Pro screen. `pnpm build:sample` uses reserved
+`checkout.example.com` and `support@example.com` values only for development;
+the release checker rejects those strings and the production builder rejects
+sample commerce settings outside the test mode.
 
 ## Extension points
 
-1. Add explicit adapters for accessible ARIA/button/typeahead comboboxes using
-   first-party DOM observations and synthetic fixtures.
+1. Broaden accessible combobox coverage with first-party observations of
+   bespoke non-ARIA/typeahead widgets; keep the conservative unsupported result.
 2. Add controlled repeat-row creation with explicit Add Another detection and
    post-rendering rescan.
 3. Add local PDF/DOCX résumé import and native file attachment.

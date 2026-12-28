@@ -20,6 +20,8 @@ const CONTROL_SELECTOR = [
   "input",
   "textarea",
   "select",
+  '[role="combobox"]',
+  '[aria-haspopup="listbox"]',
   '[contenteditable=""]',
   '[contenteditable="true"]',
 ].join(",");
@@ -169,20 +171,32 @@ function contextHints(element: Element): string[] {
 
 function elementKind(element: Element): FieldKind | null {
   if (element instanceof HTMLSelectElement) return "select";
-  if (element instanceof HTMLTextAreaElement) return "textarea";
+  if (element instanceof HTMLTextAreaElement) {
+    return isComboboxLike(element) ? "combobox" : "textarea";
+  }
   if (element instanceof HTMLInputElement) {
     const type = element.type.toLowerCase();
     if (SKIPPED_INPUT_TYPES.has(type)) return null;
     if (type === "file") return "file";
     if (type === "checkbox") return "checkbox";
     if (type === "radio") return "radio";
+    if (isComboboxLike(element)) return "combobox";
     return "text";
   }
+  if (isComboboxLike(element)) return "combobox";
   if (element instanceof HTMLElement && element.isContentEditable) return "contenteditable";
   if (attr(element, "contenteditable") === "" || attr(element, "contenteditable") === "true") {
     return "contenteditable";
   }
   return null;
+}
+
+function isComboboxLike(element: Element): boolean {
+  return (
+    attr(element, "role") === "combobox" ||
+    attr(element, "aria-haspopup") === "listbox" ||
+    attr(element, "aria-autocomplete") === "list"
+  );
 }
 
 function optionsFor(element: Element): ScannedOption[] {
@@ -205,6 +219,11 @@ function hasValue(element: Element, kind: FieldKind): boolean {
     return Boolean((element as HTMLInputElement | HTMLTextAreaElement).value.trim());
   }
   if (kind === "contenteditable") return Boolean(clean(element.textContent));
+  if (kind === "combobox") {
+    if (element instanceof HTMLInputElement) return Boolean(element.value.trim());
+    const text = attr(element, "aria-valuetext") || clean(element.textContent);
+    return Boolean(text) && !/^(select|choose|pick|please select|none|not selected)\b/i.test(text);
+  }
   return false;
 }
 
@@ -337,6 +356,8 @@ export function scanDocument(
         if (element.disabled || readOnly) continue;
         if (attr(element, "aria-disabled") === "true") continue;
       }
+      if (attr(element, "aria-disabled") === "true") continue;
+      if ((element as Element & { disabled?: boolean }).disabled === true) continue;
 
       if (kind === "radio") {
         const radio = element as HTMLInputElement;

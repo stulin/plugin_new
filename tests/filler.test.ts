@@ -126,6 +126,70 @@ describe("page filler", () => {
     expect(result.status).toBe("stale");
   });
 
+  it("fills an ARIA button combobox, verifies the selection and reports already-set", async () => {
+    document.body.innerHTML = `
+      <span id="source-label">How did you hear about us?</span>
+      <button id="source" type="button" role="combobox"
+        aria-labelledby="source-label" aria-haspopup="listbox"
+        aria-controls="source-list" aria-expanded="false">Select one</button>
+      <ul id="source-list" role="listbox" hidden>
+        <li role="option" data-value="friend">A friend</li>
+        <li role="option" data-value="board">Job board</li>
+      </ul>`;
+    const trigger = document.getElementById("source") as HTMLButtonElement;
+    const list = document.getElementById("source-list") as HTMLUListElement;
+    trigger.addEventListener("click", () => {
+      list.hidden = !list.hidden;
+      trigger.setAttribute("aria-expanded", String(!list.hidden));
+    });
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") list.hidden = true;
+    });
+    for (const option of Array.from(list.querySelectorAll('[role="option"]'))) {
+      option.addEventListener("click", () => {
+        trigger.textContent = option.textContent;
+        list.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+      });
+    }
+    const filled = await fillTarget(trigger, "A friend");
+    expect(filled.status).toBe("filled");
+    expect(trigger.textContent).toBe("A friend");
+    expect(list.hidden).toBe(true);
+    expect((await fillTarget(trigger, "A friend")).status).toBe("already-set");
+  });
+
+  it("selects a typeahead option and leaves the original value when no option matches", async () => {
+    document.body.innerHTML = `
+      <input id="city" role="combobox" aria-label="City"
+        aria-autocomplete="list" aria-controls="city-list"
+        aria-expanded="false" />
+      <ul id="city-list" role="listbox" hidden>
+        <li role="option" data-value="lon">London</li>
+        <li role="option" data-value="par">Paris</li>
+      </ul>`;
+    const input = document.getElementById("city") as HTMLInputElement;
+    const list = document.getElementById("city-list") as HTMLUListElement;
+    input.addEventListener("input", () => {
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") list.hidden = true;
+    });
+    for (const option of Array.from(list.querySelectorAll('[role="option"]'))) {
+      option.addEventListener("click", () => {
+        input.value = option.textContent ?? "";
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+      });
+    }
+    expect((await fillTarget(input, "London")).status).toBe("filled");
+    expect(input.value).toBe("London");
+    expect((await fillTarget(input, "Atlantis")).status).toBe("no-option-match");
+    expect(input.value).toBe("London");
+  });
+
   it("scores exact options above fuzzy alternatives and parses yes/no", () => {
     expect(optionScore("United States", "United States of America")).toBeGreaterThan(0.7);
     expect(optionScore("Male", "Female")).toBe(0);

@@ -9,7 +9,7 @@ const extensionDir = path.join(root, "dist");
 const artifactsDir = path.join(root, "tests", "artifacts");
 fs.mkdirSync(artifactsDir, { recursive: true });
 const build = spawnSync(process.execPath, [path.join(root, "scripts", "build.mjs")], {
-  env: { ...process.env, AUTOFILL_TEST_HOOKS: "1" },
+  env: { ...process.env, AUTOFILL_TEST_HOOKS: "1", APPLYLORE_SAMPLE_COMMERCE: "1" },
   stdio: "inherit",
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
@@ -142,6 +142,13 @@ try {
         body: fixture,
       });
     }
+    if (url.startsWith("https://checkout.example.com/")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "text/html; charset=utf-8",
+        body: "<!doctype html><title>Sample checkout</title><p>Sample checkout</p>",
+      });
+    }
     if (url.startsWith("chrome-extension://") || url.startsWith("http://127.0.0.1")) {
       return route.continue();
     }
@@ -262,6 +269,7 @@ try {
 
   const values = await jobPage.evaluate(() => {
     const value = (id) => (document.getElementById(id)?.value ?? "");
+    const text = (id) => (document.getElementById(id)?.textContent ?? "").trim();
     const checked = (id) => Boolean(document.getElementById(id)?.checked);
     return {
       country: value("country"),
@@ -270,7 +278,8 @@ try {
       email: value("email"),
       phone: value("phone"),
       linkedin: value("linkedin"),
-      hearAboutUs: value("hear-about-us"),
+      hearAboutUs: text("hear-about-us"),
+      hearAboutUsExpanded: document.getElementById("hear-about-us")?.getAttribute("aria-expanded"),
       officePreference: value("office-preference"),
       work1Title: value("work1-title"),
       work1Company: value("work1-company"),
@@ -309,9 +318,12 @@ try {
     JSON.stringify({ country: values.country, firstName: values.firstName, email: values.email }),
   );
   check(
-    "a saved answer fills a recurring screening question",
-    values.hearAboutUs === "A friend",
-    JSON.stringify({ hearAboutUs: values.hearAboutUs }),
+    "a saved answer fills an accessible ARIA combobox",
+    values.hearAboutUs === "A friend" && values.hearAboutUsExpanded === "false",
+    JSON.stringify({
+      hearAboutUs: values.hearAboutUs,
+      expanded: values.hearAboutUsExpanded,
+    }),
   );
   check(
     "the free plan ignores saved answers beyond the first three",
@@ -363,6 +375,29 @@ try {
     path: path.join(artifactsDir, "workday-fixture.png"),
     fullPage: true,
   });
+  await panel.click("#proTab");
+  check(
+    "sample checkout CTA is visible in the sample commerce build",
+    await panel.locator("#buyProButton").isVisible(),
+  );
+  const supportEmail = await panel.locator("#supportEmailLink").innerText();
+  check(
+    "private support email sample is wired into the Pro screen",
+    supportEmail === "support@example.com" &&
+      (await panel.locator("#supportEmailLink").getAttribute("href")) ===
+        "mailto:support@example.com",
+    supportEmail,
+  );
+  const popupPromise = context.waitForEvent("page");
+  await panel.click("#buyProButton");
+  const popup = await popupPromise;
+  await popup.waitForLoadState("domcontentloaded");
+  check(
+    "sample checkout opens externally",
+    popup.url().startsWith("https://checkout.example.com/"),
+    popup.url(),
+  );
+  await popup.close();
 } catch (error) {
   check("E2E harness ran to completion", false, String(error));
 } finally {

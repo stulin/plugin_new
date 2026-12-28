@@ -39,6 +39,8 @@ WHAT MAKES IT DIFFERENT
   suggestions with their source and confidence, and choose what to fill.
 • Saved answers. Define your own responses to recurring screening questions.
   The free plan includes three; a Pro license removes the limit.
+• Accessible comboboxes. Fills supported ARIA/button dropdowns and typeaheads
+  from a local option list, then verifies the selected value.
 • You stay in control. ApplyLore never clicks Continue, never submits an
   application, never logs in, never solves a CAPTCHA and never runs unattended.
 • Narrow permissions. The extension requests storage and sidePanel, and reads
@@ -77,9 +79,10 @@ COMPATIBILITY
 The current release adds content scripts on application pages at Workday
 (myworkdayjobs.com and myworkdaysite.com), Greenhouse (boards.greenhouse.io and
 job-boards.greenhouse.io), Lever (jobs.lever.co) and Ashby
-(jobs.ashbyhq.com). Application pages change frequently. Some bespoke dropdowns,
-file uploads, CAPTCHA challenges, login and password fields, multi-step
-Continue buttons and Add Another rows remain manual. ApplyLore is not affiliated
+(jobs.ashbyhq.com). Application pages change frequently. Accessible
+ARIA/button comboboxes and typeahead lists are supported. Bespoke non-ARIA
+dropdowns, file uploads, CAPTCHA challenges, login and password fields,
+multi-step Continue buttons and Add Another rows remain manual. ApplyLore is not affiliated
 with, sponsored by or endorsed by Workday, Greenhouse, Lever, Ashby or any
 employer.
 

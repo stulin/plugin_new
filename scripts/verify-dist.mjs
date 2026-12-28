@@ -89,6 +89,13 @@ if (/\b(?:Simplify|17nbist|FormPilot|FormFilla|OpenJobAutofill)\b/i.test(js + ht
 if (js.includes("\n//# sourceMappingURL=")) {
   throw new Error("Source maps or source map links must not ship");
 }
+if (
+  js.includes("checkout.example.com") ||
+  js.includes("support@example.com") ||
+  js.includes("__APPLYLORE_SAMPLE_COMMERCE__")
+) {
+  throw new Error("Sample commerce values must not enter a store release");
+}
 if (js.includes("__AUTOFILL_TEST_HOOKS__") || js.includes('.get("tab")')) {
   throw new Error("Test-only tab override code leaked into the production bundle");
 }

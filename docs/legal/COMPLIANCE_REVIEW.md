@@ -5,6 +5,9 @@
 **Review date:** 29 December 2026
 **Review type:** Internal product-compliance assessment for a pre-release Chrome
 Manifest V3 extension
+**Current development candidate:** 1.1.0 (adds accessible ARIA/button
+combobox support and test-only sample commerce values; the final monetised ZIP
+awaits the owner's real checkout URL and private support mailbox)
 
 > **Important limitation.** This is a diligent internal compliance and risk
 > assessment, not a legal opinion, and it does not create an attorney-client
@@ -483,6 +486,9 @@ All links were accessed 29 December 2026.
 - [x] Draft the sale-terms and refund policy pending the merchant/legal-entity
       details above.
 - [ ] Set and test the real `APPLYLORE_CHECKOUT_URL` for a monetised build.
+- [x] Use reserved test values (`https://checkout.example.com/applylore-pro`
+      and `support@example.com`) for development/E2E coverage. Production
+      release checks reject those values.
 - [ ] Appoint EU/UK representatives or restrict distribution as counsel advises.
 - [x] Verify final ZIP from clean build; archive SHA-256 `307ef58b...cabf8a5`
       and publish the release at

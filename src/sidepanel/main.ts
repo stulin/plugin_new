@@ -38,8 +38,10 @@ import type {
 import { forcedTestTabId, TEST_HOOKS_ENABLED } from "./tab-context";
 
 declare const __APPLYLORE_CHECKOUT_URL__: string;
+declare const __APPLYLORE_SUPPORT_EMAIL__: string;
 
 const CHECKOUT_URL = __APPLYLORE_CHECKOUT_URL__;
+const SUPPORT_EMAIL = __APPLYLORE_SUPPORT_EMAIL__;
 const FREE_ANSWER_RULE_LIMIT = 3;
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -105,6 +107,8 @@ const licenseInput = byId<HTMLTextAreaElement>("licenseInput");
 const activateLicenseButton = byId<HTMLButtonElement>("activateLicenseButton");
 const deactivateLicenseButton = byId<HTMLButtonElement>("deactivateLicenseButton");
 const proStatus = byId<HTMLDivElement>("proStatus");
+const supportLine = byId<HTMLParagraphElement>("supportLine");
+const supportEmailLink = byId<HTMLAnchorElement>("supportEmailLink");
 
 interface RowState {
   suggestion: Suggestion;
@@ -483,6 +487,11 @@ function renderProStatus(): void {
   buyProButton.hidden = !CHECKOUT_URL;
   buyProButton.textContent = active ? "Renew Pro license" : "Get Pro license";
   deactivateLicenseButton.hidden = !active && !expired;
+  supportLine.hidden = !SUPPORT_EMAIL;
+  if (SUPPORT_EMAIL) {
+    supportEmailLink.href = `mailto:${SUPPORT_EMAIL}`;
+    supportEmailLink.textContent = SUPPORT_EMAIL;
+  }
 }
 
 async function refreshEntitlementFromStorage(): Promise<void> {

@@ -14,10 +14,10 @@ Copilot or any other job-autofill extension.
 ## Status
 
 - Development branch: `20261229`
-- Version: `1.0.0` (store submission candidate)
+- Version: `1.1.0` (development candidate; final monetised ZIP awaits the real
+  merchant checkout URL and private support mailbox)
 - License: MIT (see [`LICENSE`](LICENSE))
-- Release: [ApplyLore v1.0.0 Chrome ZIP](https://github.com/stulin/plugin_new/releases/download/v1.0.0/applylore-1.0.0-chrome.zip)
-  · SHA-256 `307ef58ba8437a9092457dc3b50fa9424ef58bcd000c7b5aafa5ad208cabf8a5`
+- Previous public candidate: [ApplyLore v1.0.0](https://github.com/stulin/plugin_new/releases/tag/v1.0.0)
 - Store packet: [`store/listing.md`](store/listing.md)
 - Compliance review: [`docs/legal/COMPLIANCE_REVIEW.md`](docs/legal/COMPLIANCE_REVIEW.md)
 - Commercial runbook: [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md)
@@ -65,8 +65,9 @@ review and the store submission checklist.
 - Workday row-scoped matching for repeating work and education entries plus
   month/year date context
 - Fill support for text inputs, textareas, native selects, checkboxes, native
-  radio groups and simple contenteditable controls; unsupported/constrained
-  controls and page-rejected values are reported honestly
+  radio groups, accessible ARIA/button comboboxes and simple contenteditable
+  controls; unsupported/constrained controls and page-rejected values are
+  reported honestly
 - Active-tab revalidation before scan/fill; switching or navigating tabs
   invalidates the review queue
 - Sensitive work-authorization fields are suggested only from the saved profile
@@ -80,7 +81,7 @@ review and the store submission checklist.
 ## Deliberately not implemented yet
 
 - File upload from the extension; PDF/Word résumé import and file attachment
-- Custom ARIA/button comboboxes such as Workday's bespoke dropdown widgets
+- Bespoke non-ARIA custom dropdown widgets and complex typeahead frameworks
 - Automatic "Add Another" repeating rows and automatic multi-step advance
 - Multiple profiles or profile sync
 - Remote rules, analytics or any developer server
@@ -107,8 +108,9 @@ pnpm release
   licenses, matching, scanning, protocol validation and filling.
 - `pnpm test:e2e`: builds a test-hook variant, loads `dist/` into Chromium via
   Playwright and exercises vault creation, import, scan, saved answers, fill,
-  sensitive-field protection and no-submit behaviour against an original
-  synthetic Workday-style fixture. It also captures store-source screenshots.
+  accessible combobox selection, sensitive-field protection, sample commerce
+  CTAs and no-submit behaviour against an original synthetic Workday-style
+  fixture. It also captures store-source screenshots.
 - `pnpm test:all`: typecheck + unit tests + E2E.
 - `pnpm release`: clean production build (no test hooks), release checks and a
   store ZIP under `release/` with a SHA-256 file and manifest.
@@ -135,6 +137,17 @@ pnpm release
 The extension never loads third-party checkout scripts; it opens the URL in a
 separate page. See [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md) for
 Paddle/MoR notes, the recommended pricing test and the offline license issuer.
+
+For UI/development testing without a merchant account, use:
+
+```bash
+pnpm build:sample
+```
+
+This injects the reserved test values `https://checkout.example.com/applylore-pro`
+and `support@example.com`. The sample build is for local tests only; the
+production/release checks reject those values, and `pnpm release` rebuilds a
+clean package without sample commerce settings.
 
 ### Store graphics
 
