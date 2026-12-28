@@ -471,8 +471,11 @@ All links were accessed 29 December 2026.
 - [x] Expand provenance guard and add built-dist checks.
 - [x] Improve accessibility/focus/ARIA, keyboard tab navigation and contextual
       remove-button labels; add a 380px layout E2E check.
-- [ ] Publish privacy policy at a stable public URL and verify the in-product
-      links from a logged-out browser.
+- [x] Publish the privacy policy and sale terms on GitHub Pages and verify the
+      public URLs (verified 29 December 2026):
+      `https://stulin.github.io/plugin_new/privacy.html` and
+      `https://stulin.github.io/plugin_new/terms.html`. The in-product links
+      point to these URLs.
 - [x] Complete store listing, screenshots, promo tile, icon, permission
       justifications and data-practice declarations.
 - [ ] Choose MoR/checkout, seller identity, price, legal entity and a private

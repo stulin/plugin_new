@@ -120,9 +120,10 @@ requires an explicit user check even when a value exists in the profile.
 ## Release flow
 
 `pnpm release` runs a clean production build, `verify-dist` and
-`scripts/package-release.mjs`. The package script writes a deterministic ZIP
-(store + a SHA-256 manifest) containing only the runtime dist files. Test-hook
-code and `?tab=` support are compiled out by the default build. The environment
+`scripts/package-release.mjs`. The package script writes a ZIP (reproducible
+when `SOURCE_DATE_EPOCH` is supplied) plus a SHA-256 manifest, containing only
+the runtime dist files. Test-hook code and `?tab=` support are compiled out by
+the default build. The environment
 variable `APPLYLORE_CHECKOUT_URL` opts in to showing the external Buy Pro button;
 it is not a runtime network call.
 
