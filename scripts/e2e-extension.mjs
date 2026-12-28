@@ -1,0 +1,266 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const extensionDir = path.join(root, "dist");
+if (!fs.existsSync(path.join(extensionDir, "manifest.json"))) {
+  console.error("dist/manifest.json is missing. Run `pnpm build` first.");
+  process.exit(2);
+}
+
+const fixture = fs.readFileSync(
+  path.join(root, "tests", "fixtures", "workday.html"),
+  "utf8",
+);
+const jobUrl = "https://acme.wd5.myworkdayjobs.com/en-US/External/apply";
+const profile = {
+  schemaVersion: 1,
+  personal: {
+    firstName: "Ada",
+    middleName: "",
+    lastName: "Lovelace",
+    preferredName: "Ada",
+    email: "ada@example.com",
+    phone: "5550100",
+    phoneCountryCode: "+44",
+    addressLine1: "12 St James Square",
+    addressLine2: "",
+    city: "London",
+    state: "",
+    postalCode: "SW1Y 4LB",
+    country: "United Kingdom",
+    linkedin: "https://linkedin.com/in/ada",
+    github: "https://github.com/ada",
+    website: "https://ada.example.com",
+  },
+  workAuthorization: { authorized: "Yes", requiresSponsorship: "No" },
+  selfIdentification: {
+    gender: "Decline to self identify",
+    ethnicity: "Two or more races",
+    veteran: "I am not a protected veteran",
+    disability: "No, I do not have a disability",
+    lgbtq: "No",
+  },
+  work: [
+    {
+      id: "work-1",
+      title: "Lead Programmer",
+      company: "Analytical Engines",
+      location: "London",
+      startMonth: "06",
+      startYear: "1842",
+      endMonth: "03",
+      endYear: "1843",
+      current: false,
+      description: "Wrote notes on the analytical engine.",
+    },
+    {
+      id: "work-2",
+      title: "Research Assistant",
+      company: "Royal Observatory",
+      location: "London",
+      startMonth: "01",
+      startYear: "1840",
+      endMonth: "",
+      endYear: "",
+      current: true,
+      description: "Supported astronomical calculations.",
+    },
+  ],
+  education: [
+    {
+      id: "edu-1",
+      institution: "University of London",
+      degree: "Master's",
+      fieldOfStudy: "Mathematics",
+      startYear: "1837",
+      endYear: "1840",
+      gpa: "4.0",
+    },
+  ],
+  skills: "Mathematics, Analysis, Writing",
+  languages: "English, French",
+  updatedAt: new Date().toISOString(),
+};
+
+let context;
+let failed = false;
+function check(name, ok, detail = "") {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+  if (!ok) failed = true;
+}
+
+try {
+  context = await chromium.launchPersistentContext("", {
+    headless: process.env.HEADLESS === "1",
+    viewport: { width: 1280, height: 900 },
+    args: [
+      `--disable-extensions-except=${extensionDir}`,
+      `--load-extension=${extensionDir}`,
+    ],
+  });
+  let [worker] = context.serviceWorkers();
+  if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 15000 });
+  const extensionId = new URL(worker.url()).host;
+  check("MV3 extension service worker loaded", Boolean(extensionId), extensionId);
+
+  await context.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith("https://acme.wd5.myworkdayjobs.com/")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "text/html; charset=utf-8",
+        body: fixture,
+      });
+    }
+    if (url.startsWith("chrome-extension://") || url.startsWith("http://127.0.0.1")) {
+      return route.continue();
+    }
+    return route.abort();
+  });
+
+  await worker.evaluate(async (value) => {
+    await chrome.storage.local.set({ "jobAutofill.profile.v1": value });
+  }, profile);
+
+  const jobPage = await context.newPage();
+  await jobPage.goto(jobUrl, { waitUntil: "domcontentloaded" });
+  await jobPage.waitForSelector("#firstName", { timeout: 15000 });
+
+  const jobTabId = await worker.evaluate(async () => {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tabs[0]?.id ?? null;
+  });
+  check("Workday fixture tab resolved", jobTabId != null, String(jobTabId));
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tab=${jobTabId}`);
+  try {
+    await panel.waitForSelector(".suggestion", { timeout: 5000 });
+  } catch {
+    await panel.click("#scanButton");
+    await panel.waitForSelector(".suggestion", { timeout: 10000 });
+  }
+  check(
+    "side panel detects the Workday page",
+    (await panel.locator("#atsName").innerText()) === "Workday",
+  );
+  await panel.waitForFunction(() => {
+    const button = document.getElementById("fillButton");
+    return button instanceof HTMLButtonElement && !button.disabled;
+  });
+  const firstValue = await panel
+    .locator(".suggestion")
+    .first()
+    .locator(".suggestion-value")
+    .inputValue();
+  check("side panel builds editable suggestions from the local profile", firstValue.length > 0);
+  const sensitiveSuggestionCount = await panel
+    .locator(".suggestion.is-sensitive")
+    .count();
+  const checkedSensitiveCount = await panel
+    .locator('.suggestion.is-sensitive input[type="checkbox"]:checked')
+    .count();
+  check(
+    "sensitive suggestions are shown but start unchecked",
+    sensitiveSuggestionCount >= 2 && checkedSensitiveCount === 0,
+    JSON.stringify({ sensitiveSuggestionCount, checkedSensitiveCount }),
+  );
+  await panel.click("#fillButton");
+  await panel.waitForFunction(() => {
+    const status = document.getElementById("globalStatus");
+    return status && !status.hidden && /^Filled /.test(status.textContent ?? "");
+  });
+
+  const values = await jobPage.evaluate(() => {
+    const value = (id) => (document.getElementById(id)?.value ?? "");
+    const checked = (id) => Boolean(document.getElementById(id)?.checked);
+    return {
+      country: value("country"),
+      firstName: value("firstName"),
+      lastName: value("lastName"),
+      email: value("email"),
+      phone: value("phone"),
+      linkedin: value("linkedin"),
+      work1Title: value("work1-title"),
+      work1Company: value("work1-company"),
+      work1Location: value("work1-location"),
+      work1StartMonth: value("work1-start-month"),
+      work1StartYear: value("work1-start-year"),
+      work1EndMonth: value("work1-end-month"),
+      work1EndYear: value("work1-end-year"),
+      work1Current: checked("work1-current"),
+      work1Description: value("work1-description"),
+      work2Title: value("work2-title"),
+      work2Company: value("work2-company"),
+      work2StartMonth: value("work2-start-month"),
+      work2StartYear: value("work2-start-year"),
+      work2Current: checked("work2-current"),
+      educationSchool: value("edu1-school"),
+      educationDegree: value("edu1-degree"),
+      educationField: value("edu1-field"),
+      educationStartYear: value("edu1-start-year"),
+      educationEndYear: value("edu1-end-year"),
+      educationGpa: value("edu1-gpa"),
+      gender: value("gender"),
+      workAuth: value("work-auth"),
+      favoriteColor: value("favorite-color"),
+      submitted: window.__submitted,
+    };
+  });
+  check(
+    "contact fields filled in Chrome",
+    values.country === "GB" &&
+      values.firstName === "Ada" &&
+      values.lastName === "Lovelace" &&
+      values.email === "ada@example.com" &&
+      values.phone === "5550100" &&
+      values.linkedin === "https://linkedin.com/in/ada",
+    JSON.stringify({ country: values.country, firstName: values.firstName, email: values.email }),
+  );
+  check(
+    "first Workday experience row filled with its own dates and description",
+    values.work1Title === "Lead Programmer" &&
+      values.work1Company === "Analytical Engines" &&
+      values.work1Location === "London" &&
+      values.work1StartMonth === "06" &&
+      values.work1StartYear === "1842" &&
+      values.work1EndMonth === "03" &&
+      values.work1EndYear === "1843" &&
+      values.work1Current === false &&
+      values.work1Description === "Wrote notes on the analytical engine.",
+    JSON.stringify(values).slice(0, 500),
+  );
+  check(
+    "second Workday experience row filled without leaking row-one values",
+    values.work2Title === "Research Assistant" &&
+      values.work2Company === "Royal Observatory" &&
+      values.work2StartMonth === "01" &&
+      values.work2StartYear === "1840" &&
+      values.work2Current === true,
+  );
+  check(
+    "Workday education row filled, including degree dropdown",
+    values.educationSchool === "University of London" &&
+      values.educationDegree === "masters" &&
+      values.educationField === "Mathematics" &&
+      values.educationStartYear === "1837" &&
+      values.educationEndYear === "1840" &&
+      values.educationGpa === "4.0",
+  );
+  check(
+    "sensitive disclosures were not auto-filled",
+    values.gender === "" && values.workAuth === "",
+    JSON.stringify({ gender: values.gender, workAuth: values.workAuth }),
+  );
+  check("unmapped field untouched", values.favoriteColor === "");
+  check("extension never submitted the application", values.submitted === false);
+} catch (error) {
+  check("E2E harness ran to completion", false, String(error));
+} finally {
+  await context?.close().catch(() => {});
+}
+
+if (failed) process.exit(1);

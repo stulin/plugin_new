@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job Autofill</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <path d="M5 12.5l4.2 4.2L19 6.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <h1>Job Autofill</h1>
+          <p>Local-first application helper</p>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="autofillTab" class="tab is-active" role="tab" aria-selected="true" aria-controls="autofillView" type="button">
+        Autofill
+      </button>
+      <button id="profileTab" class="tab" role="tab" aria-selected="false" aria-controls="profileView" type="button">
+        Profile
+      </button>
+    </nav>
+
+    <main>
+      <div id="globalStatus" class="status-banner" role="status" hidden></div>
+
+      <section id="autofillView" class="view" role="tabpanel" aria-labelledby="autofillTab">
+        <div class="page-card">
+          <div>
+            <span class="eyebrow">Current page</span>
+            <strong id="atsName">Not scanned yet</strong>
+          </div>
+          <span id="fieldCount" class="pill">0 fields</span>
+        </div>
+
+        <div class="action-row">
+          <button id="scanButton" class="btn btn-primary" type="button">Scan this page</button>
+          <button id="fillButton" class="btn" type="button" disabled>Fill selected</button>
+        </div>
+
+        <div id="fillSummary" class="summary" aria-live="polite" hidden></div>
+        <div id="suggestions" class="suggestions"></div>
+
+        <div id="autofillHint" class="empty-state">
+          Open a supported job application page, scan it, then review your suggestions before filling.
+        </div>
+      </section>
+
+      <section id="profileView" class="view" role="tabpanel" aria-labelledby="profileTab" hidden>
+        <div class="notice">
+          Your profile stays in this browser. Work authorization and self-identification answers are never auto-selected in the preview.
+        </div>
+        <form id="profileForm" novalidate>
+          <div id="profileFields"></div>
+          <div class="form-actions">
+            <button id="saveProfileButton" class="btn btn-primary" type="submit">Save profile</button>
+            <button id="exportProfileButton" class="btn" type="button">Export JSON</button>
+            <button id="importProfileButton" class="btn" type="button">Import JSON</button>
+            <button id="clearProfileButton" class="btn btn-danger" type="button">Clear</button>
+          </div>
+        </form>
+        <input id="importFile" type="file" accept="application/json,.json" hidden />
+        <div id="profileStatus" class="inline-status" aria-live="polite"></div>
+        <div id="storageFootnote" class="footnote"></div>
+      </section>
+    </main>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>
