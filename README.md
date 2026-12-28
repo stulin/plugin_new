@@ -19,6 +19,10 @@ Simplify Copilot, or any other job-autofill extension.
 
 - Local profile editor for contact details, work authorization,
   self-identification answers, work history, education, skills and languages
+- Studio-style side panel with a Scan → Review → Apply rail, live readiness
+  ring, review-lane filters, Recommended/Clear shortcuts, per-section profile
+  completion counts and a profile readiness meter
+- Keyboard-first review: `Ctrl/Cmd + Enter` fills only the checked suggestions
 - JSON profile import/export and local data clearing
 - Scoped content scripts on Workday, Greenhouse, Lever and Ashby application
   domains only
@@ -35,6 +39,9 @@ Simplify Copilot, or any other job-autofill extension.
   from the saved profile and are never selected automatically
 - Existing field values are not selected by default
 - No automatic Submit / Continue clicking and no LinkedIn Easy-Apply behavior
+- Automated provenance guard that fails the suite if risky upstream
+  identifiers, third-party runtime imports, extra shipped assets or broadened
+  permissions enter the product files
 
 ## Deliberately not implemented yet
 
@@ -105,8 +112,10 @@ background.js
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module boundaries and
-known extension points, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the next
-increments.
+known extension points, [`docs/DIFFERENTIATION.md`](docs/DIFFERENTIATION.md)
+for the interaction, architecture and legal-risk controls that keep this
+implementation independent, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the
+next increments.
 
 ## License
 

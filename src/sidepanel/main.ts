@@ -30,16 +30,28 @@ const profileTab = byId<HTMLButtonElement>("profileTab");
 const autofillView = byId<HTMLElement>("autofillView");
 const profileView = byId<HTMLElement>("profileView");
 const globalStatus = byId<HTMLDivElement>("globalStatus");
+const stageRail = byId<HTMLOListElement>("stageRail");
+const readinessRing = byId<HTMLDivElement>("readinessRing");
+const readinessValue = byId<HTMLSpanElement>("readinessValue");
+const readinessCaption = byId<HTMLSpanElement>("readinessCaption");
 const atsName = byId<HTMLElement>("atsName");
 const fieldCount = byId<HTMLSpanElement>("fieldCount");
 const scanButton = byId<HTMLButtonElement>("scanButton");
 const fillButton = byId<HTMLButtonElement>("fillButton");
 const fillSummary = byId<HTMLDivElement>("fillSummary");
+const reviewToolbar = byId<HTMLDivElement>("reviewToolbar");
+const filterAll = byId<HTMLButtonElement>("filterAll");
+const filterReady = byId<HTMLButtonElement>("filterReady");
+const filterAttention = byId<HTMLButtonElement>("filterAttention");
+const selectRecommended = byId<HTMLButtonElement>("selectRecommended");
+const clearSelection = byId<HTMLButtonElement>("clearSelection");
 const suggestionsHost = byId<HTMLDivElement>("suggestions");
 const autofillHint = byId<HTMLDivElement>("autofillHint");
 const profileForm = byId<HTMLFormElement>("profileForm");
 const profileFields = byId<HTMLDivElement>("profileFields");
 const profileStatus = byId<HTMLDivElement>("profileStatus");
+const profileReadiness = byId<HTMLSpanElement>("profileReadiness");
+const profileMeterFill = byId<HTMLElement>("profileMeterFill");
 const saveProfileButton = byId<HTMLButtonElement>("saveProfileButton");
 const exportProfileButton = byId<HTMLButtonElement>("exportProfileButton");
 const importProfileButton = byId<HTMLButtonElement>("importProfileButton");
@@ -55,12 +67,36 @@ interface RowState {
   status: FillResult | null;
 }
 
+const GENERIC_DATE_LABELS = new Set(["month", "year"]);
+
+function suggestionLabels(row: RowState): { title: string; source: string } {
+  const pageLabel = row.suggestion.fieldLabel.trim();
+  if (GENERIC_DATE_LABELS.has(pageLabel.toLowerCase())) {
+    return {
+      title: row.suggestion.sourceLabel,
+      source: `${pageLabel} label on page`,
+    };
+  }
+  return {
+    title: pageLabel || row.suggestion.sourceLabel,
+    source: row.suggestion.sourceLabel,
+  };
+}
+
+function booleanIntent(value: string): string {
+  return /^(false|no|0|off|unchecked)$/i.test(value.trim())
+    ? "Leave this box unchecked"
+    : "Check this box";
+}
+
 let profile: Profile = createEmptyProfile();
 let activeTabId: number | null = null;
 let rows: RowState[] = [];
 let scannedFieldCount = 0;
 let filling = false;
 let statusTimer: number | undefined;
+let activeFilter: "all" | "ready" | "attention" = "all";
+let stage: "scan" | "review" | "apply" = "scan";
 
 function setText(element: HTMLElement, value: string): void {
   element.textContent = value;
@@ -82,6 +118,101 @@ function showStatus(text: string, tone: "info" | "success" | "error" = "info"): 
 function hideStatus(): void {
   if (statusTimer) window.clearTimeout(statusTimer);
   globalStatus.hidden = true;
+}
+
+const STAGES = ["scan", "review", "apply"] as const;
+
+function setStage(next: (typeof STAGES)[number]): void {
+  stage = next;
+  const current = STAGES.indexOf(next);
+  stageRail.querySelectorAll<HTMLElement>(".stage").forEach((item) => {
+    const index = STAGES.indexOf((item.dataset.stage ?? "scan") as (typeof STAGES)[number]);
+    const active = index === current;
+    item.classList.toggle("is-active", active);
+    item.classList.toggle("is-done", index < current);
+    if (active) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+}
+
+function rowNeedsAttention(row: RowState): boolean {
+  if (row.suggestion.sensitive || row.suggestion.hasValue) return true;
+  if (row.suggestion.confidence !== "high") return true;
+  if (/ambiguous/i.test(row.suggestion.reason)) return true;
+  if (
+    row.status &&
+    row.status.status !== "filled" &&
+    row.status.status !== "already-set"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function refreshReadiness(): void {
+  const total = rows.length;
+  const ready = rows.filter((row) => !rowNeedsAttention(row)).length;
+  const attempted = rows.filter((row) => row.status);
+  let percent = total ? Math.round((ready / total) * 100) : 0;
+  if (attempted.length) {
+    const applied = attempted.filter(
+      (row) => row.status?.status === "filled" || row.status?.status === "already-set",
+    ).length;
+    percent = Math.round((applied / attempted.length) * 100);
+    readinessCaption.textContent = `${applied} of ${attempted.length} applied`;
+  } else if (total) {
+    readinessCaption.textContent = `${ready} of ${total} ready to fill`;
+  } else if (scannedFieldCount) {
+    readinessCaption.textContent = "No profile matches yet";
+  } else {
+    readinessCaption.textContent = "Scan to begin";
+  }
+  readinessRing.style.setProperty("--progress", `${percent}%`);
+  readinessValue.textContent = total || attempted.length ? String(percent) : "–";
+}
+
+function refreshReviewToolbar(): void {
+  if (!rows.length) {
+    reviewToolbar.hidden = true;
+    return;
+  }
+  reviewToolbar.hidden = false;
+  const attention = rows.filter(rowNeedsAttention).length;
+  const ready = rows.length - attention;
+  filterAll.textContent = `All · ${rows.length}`;
+  filterReady.textContent = `Ready · ${ready}`;
+  filterAttention.textContent = `Attention · ${attention}`;
+  for (const [filter, button] of [
+    ["all", filterAll],
+    ["ready", filterReady],
+    ["attention", filterAttention],
+  ] as const) {
+    button.classList.toggle("is-active", activeFilter === filter);
+    button.setAttribute("aria-pressed", String(activeFilter === filter));
+  }
+}
+
+function refreshProfileReadiness(): void {
+  const filledChecks = [
+    profile.personal.firstName,
+    profile.personal.lastName,
+    profile.personal.email,
+    profile.personal.phone,
+    profile.personal.addressLine1,
+    profile.personal.city,
+    profile.personal.postalCode,
+    profile.personal.country,
+    profile.workAuthorization.authorized,
+    profile.workAuthorization.requiresSponsorship,
+  ].filter((value) => value.trim().length > 0).length;
+  const checks = [
+    ...Array.from({ length: 10 }, (_, index) => index < filledChecks),
+    profile.work.some((row) => row.title.trim() && row.company.trim()),
+    profile.education.some((row) => row.institution.trim()),
+  ];
+  const percent = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  profileReadiness.textContent = `${percent}%`;
+  profileMeterFill.style.width = `${percent}%`;
 }
 
 function setProfileMessage(text: string, error = false): void {
@@ -255,25 +386,38 @@ function arrayTextarea(
   return makeFieldWrapper(labelText, area, true);
 }
 
-function makeSection(title: string, help = ""): {
+function makeSection(title: string, help = "", progress = ""): {
   section: HTMLElement;
   grid: HTMLDivElement;
+  body: HTMLDivElement;
 } {
-  const section = document.createElement("section");
+  const section = document.createElement("details");
   section.className = "form-section";
+  section.open = true;
+  const summary = document.createElement("summary");
   const heading = document.createElement("h2");
   heading.textContent = title;
-  section.append(heading);
+  summary.append(heading);
+  if (progress) {
+    const count = document.createElement("span");
+    count.className = "section-progress";
+    count.textContent = progress;
+    summary.append(count);
+  }
+  section.append(summary);
+  const body = document.createElement("div");
+  body.className = "section-body";
+  section.append(body);
   if (help) {
     const note = document.createElement("p");
     note.className = "section-help";
     note.textContent = help;
-    section.append(note);
+    body.append(note);
   }
   const grid = document.createElement("div");
   grid.className = "field-grid";
-  section.append(grid);
-  return { section, grid };
+  body.append(grid);
+  return { section, grid, body };
 }
 
 function makeEntryCard(title: string, removeAction: string, index: number): {
@@ -301,7 +445,6 @@ function makeEntryCard(title: string, removeAction: string, index: number): {
 }
 
 function renderContactSection(): HTMLElement {
-  const { section, grid } = makeSection("Contact");
   const fields: Array<{
     key: keyof PersonalInfo;
     label: string;
@@ -327,6 +470,12 @@ function renderContactSection(): HTMLElement {
     { key: "postalCode", label: "Postal code", autocomplete: "postal-code" },
     { key: "country", label: "Country", autocomplete: "country-name" },
   ];
+  const filled = fields.filter((field) => profile.personal[field.key].trim()).length;
+  const { section, grid } = makeSection(
+    "Identity & contact",
+    "Core context used to match contact fields.",
+    `${filled}/${fields.length} complete`,
+  );
   for (const field of fields) {
     grid.append(
       pathInput(field.label, `personal.${field.key}`, profile.personal[field.key], {
@@ -341,9 +490,10 @@ function renderContactSection(): HTMLElement {
 }
 
 function renderWorkSection(): HTMLElement {
-  const { section, grid } = makeSection(
-    "Work experience",
+  const { section, grid, body } = makeSection(
+    "Experience",
     "Add entries in the same order you want them filled into repeating application sections.",
+    `${profile.work.length} entr${profile.work.length === 1 ? "y" : "ies"}`,
   );
   profile.work.forEach((entry, index) => {
     const { card, grid: cardGrid } = makeEntryCard(
@@ -429,14 +579,15 @@ function renderWorkSection(): HTMLElement {
   add.className = "add-button";
   add.dataset.action = "add-work";
   add.textContent = "Add work experience";
-  section.append(add);
+  body.append(add);
   return section;
 }
 
 function renderEducationSection(): HTMLElement {
-  const { section, grid } = makeSection(
+  const { section, grid, body } = makeSection(
     "Education",
     "Use the same order as your resume; matching Workday rows are filled by row number.",
+    `${profile.education.length} entr${profile.education.length === 1 ? "y" : "ies"}`,
   );
   profile.education.forEach((entry, index) => {
     const { card, grid: cardGrid } = makeEntryCard(
@@ -497,7 +648,7 @@ function renderEducationSection(): HTMLElement {
   add.className = "add-button";
   add.dataset.action = "add-education";
   add.textContent = "Add education";
-  section.append(add);
+  body.append(add);
   return section;
 }
 
@@ -508,6 +659,7 @@ function renderProfileForm(): void {
   const authorization = makeSection(
     "Work authorization",
     "These sensitive answers come only from your saved profile. They are never selected automatically in the fill preview.",
+    `${[profile.workAuthorization.authorized, profile.workAuthorization.requiresSponsorship].filter(Boolean).length}/2 complete`,
   );
   authorization.grid.append(
     pathSelect(
@@ -528,6 +680,7 @@ function renderProfileForm(): void {
   const selfId = makeSection(
     "Voluntary self-identification",
     "Optional. Enter the exact wording you want used; leave a field blank to leave it manual.",
+    `${Object.values(profile.selfIdentification).filter(Boolean).length}/5 answered`,
   );
   const selfIdFields: Array<{ key: keyof Profile["selfIdentification"]; label: string }> = [
     { key: "gender", label: "Gender" },
@@ -550,12 +703,17 @@ function renderProfileForm(): void {
   profileFields.append(renderWorkSection());
   profileFields.append(renderEducationSection());
 
-  const skills = makeSection("Skills and languages");
+  const skills = makeSection(
+    "Skills & languages",
+    "",
+    `${[profile.skills, profile.languages].filter(Boolean).length}/2 complete`,
+  );
   skills.grid.append(
     pathTextarea("Skills", "skills", profile.skills, "Comma-separated skills"),
     pathTextarea("Languages", "languages", profile.languages, "Comma-separated languages"),
   );
   profileFields.append(skills.section);
+  refreshProfileReadiness();
 }
 
 function updateProfileFromControl(
@@ -611,6 +769,7 @@ function handleProfileControlEvent(event: Event): void {
     return;
   }
   updateProfileFromControl(target);
+  refreshProfileReadiness();
   if (
     target instanceof HTMLInputElement &&
     target.type === "checkbox" &&
@@ -661,6 +820,8 @@ async function saveProfile(message: string): Promise<void> {
   setProfileMessage(message);
   rows = [];
   scannedFieldCount = 0;
+  activeFilter = "all";
+  setStage("scan");
   renderSuggestions();
   setText(fieldCount, "0 fields");
   setText(atsName, "Profile updated");
@@ -726,6 +887,8 @@ function refreshAutofillControls(): void {
       ? `Fill selected (${selected})`
       : "Fill selected";
   renderSummary();
+  refreshReviewToolbar();
+  refreshReadiness();
 }
 
 function reasonText(row: RowState): string {
@@ -753,11 +916,29 @@ function renderSuggestions(): void {
     return;
   }
 
-  for (const row of rows) {
+  const visibleRows = rows.filter((row) => {
+    if (activeFilter === "all") return true;
+    const attention = rowNeedsAttention(row);
+    return activeFilter === "attention" ? attention : !attention;
+  });
+
+  if (!visibleRows.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state filter-empty";
+    empty.textContent =
+      activeFilter === "attention"
+        ? "Nothing needs attention in this review queue."
+        : "No ready-to-fill suggestions in this lane.";
+    suggestionsHost.append(empty);
+  }
+
+  for (const row of visibleRows) {
+    const labels = suggestionLabels(row);
     const card = document.createElement("article");
     card.className = "suggestion";
     if (row.checked) card.classList.add("is-checked");
     if (row.suggestion.sensitive) card.classList.add("is-sensitive");
+    if (rowNeedsAttention(row)) card.classList.add("is-attention");
 
     const top = document.createElement("div");
     top.className = "suggestion-top";
@@ -777,13 +958,18 @@ function renderSuggestions(): void {
     const label = document.createElement("label");
     label.className = "field-label";
     label.htmlFor = checkbox.id;
-    label.textContent = row.suggestion.fieldLabel;
+    label.textContent = labels.title;
     const meta = document.createElement("div");
     meta.className = "field-meta";
+    const bars = document.createElement("span");
+    bars.className = `confidence-bars is-${row.suggestion.confidence}`;
+    bars.setAttribute("aria-hidden", "true");
+    bars.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
     meta.append(
-      makeTag(row.suggestion.sourceLabel),
+      bars,
+      makeTag(labels.source),
       makeTag(
-        row.suggestion.confidence,
+        `${row.suggestion.confidence} match`,
         row.suggestion.confidence === "high"
           ? "is-high"
           : row.suggestion.confidence === "medium"
@@ -801,28 +987,42 @@ function renderSuggestions(): void {
     top.append(checkbox, title);
     card.append(top);
 
-    const multiline =
-      row.suggestion.value.length > 90 || row.suggestion.path.endsWith(".description");
-    const valueControl = document.createElement(multiline ? "textarea" : "input");
-    if (valueControl instanceof HTMLTextAreaElement) {
-      valueControl.rows = 2;
+    if (row.field.kind === "checkbox") {
+      const booleanValue = document.createElement("div");
+      booleanValue.className = "suggestion-value boolean-value";
+      booleanValue.setAttribute("role", "note");
+      booleanValue.title =
+        "Uncheck the suggestion above to leave this checkbox untouched on the page.";
+      const mark = document.createElement("span");
+      mark.className = "boolean-mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = "✓";
+      booleanValue.append(mark, booleanIntent(row.value));
+      card.append(booleanValue);
     } else {
-      valueControl.type = "text";
-    }
-    valueControl.className = "suggestion-value";
-    valueControl.value = row.value;
-    valueControl.setAttribute("aria-label", `Value for ${row.suggestion.fieldLabel}`);
-    valueControl.addEventListener("input", () => {
-      row.value = valueControl.value;
-      row.status = null;
-      const reason = card.querySelector<HTMLDivElement>(".suggestion-reason");
-      if (reason) {
-        reason.textContent = row.suggestion.reason;
-        reason.classList.remove("is-error", "is-ok");
+      const multiline =
+        row.suggestion.value.length > 90 || row.suggestion.path.endsWith(".description");
+      const valueControl = document.createElement(multiline ? "textarea" : "input");
+      if (valueControl instanceof HTMLTextAreaElement) {
+        valueControl.rows = 2;
+      } else {
+        valueControl.type = "text";
       }
-      refreshAutofillControls();
-    });
-    card.append(valueControl);
+      valueControl.className = "suggestion-value";
+      valueControl.value = row.value;
+      valueControl.setAttribute("aria-label", `Value for ${row.suggestion.fieldLabel}`);
+      valueControl.addEventListener("input", () => {
+        row.value = valueControl.value;
+        row.status = null;
+        const reason = card.querySelector<HTMLDivElement>(".suggestion-reason");
+        if (reason) {
+          reason.textContent = row.suggestion.reason;
+          reason.classList.remove("is-error", "is-ok");
+        }
+        refreshAutofillControls();
+      });
+      card.append(valueControl);
+    }
 
     const reason = document.createElement("div");
     reason.className = "suggestion-reason";
@@ -873,6 +1073,8 @@ async function scanPage(): Promise<void> {
         status: null,
       }];
     });
+    activeFilter = "all";
+    setStage(rows.length ? "review" : "scan");
     renderSuggestions();
 
     if (!hasUsableProfile(profile)) {
@@ -883,12 +1085,14 @@ async function scanPage(): Promise<void> {
       );
     } else {
       setHint(
-        `Review the suggestions and uncheck anything you do not want filled. ${scannedFieldCount - rows.length} scanned field${scannedFieldCount - rows.length === 1 ? "" : "s"} have no automatic suggestion.`,
+        `Review the suggestions and uncheck anything you do not want filled. ${scannedFieldCount - rows.length} scanned field${scannedFieldCount - rows.length === 1 ? "" : "s"} have no automatic suggestion. Press Ctrl/Cmd + Enter to fill selected.`,
       );
     }
   } catch (error) {
     rows = [];
     scannedFieldCount = 0;
+    activeFilter = "all";
+    setStage("scan");
     setText(fieldCount, "0 fields");
     setText(atsName, "No supported page detected");
     renderSuggestions();
@@ -952,6 +1156,7 @@ async function fillSelected(): Promise<void> {
         failed += 1;
       }
     }
+    if (filled + already > 0) setStage("apply");
     renderSuggestions();
     showStatus(
       `Filled ${filled}, already set ${already}${failed ? `, ${failed} need review` : ""}.`,
@@ -1049,6 +1254,34 @@ async function init(): Promise<void> {
     void scanPage();
   });
   fillButton.addEventListener("click", () => void fillSelected());
+  for (const [filter, button] of [
+    ["all", filterAll],
+    ["ready", filterReady],
+    ["attention", filterAttention],
+  ] as const) {
+    button.addEventListener("click", () => {
+      activeFilter = filter;
+      renderSuggestions();
+    });
+  }
+  selectRecommended.addEventListener("click", () => {
+    for (const row of rows) row.checked = row.suggestion.selected;
+    renderSuggestions();
+  });
+  clearSelection.addEventListener("click", () => {
+    for (const row of rows) row.checked = false;
+    renderSuggestions();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key === "Enter" &&
+      !autofillView.hidden
+    ) {
+      event.preventDefault();
+      void fillSelected();
+    }
+  });
 
   await resolveActiveTab();
   await scanPage();

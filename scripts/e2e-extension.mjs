@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const extensionDir = path.join(root, "dist");
+const artifactsDir = path.join(root, "tests", "artifacts");
+fs.mkdirSync(artifactsDir, { recursive: true });
 if (!fs.existsSync(path.join(extensionDir, "manifest.json"))) {
   console.error("dist/manifest.json is missing. Run `pnpm build` first.");
   process.exit(2);
@@ -136,6 +138,7 @@ try {
   check("Workday fixture tab resolved", jobTabId != null, String(jobTabId));
 
   const panel = await context.newPage();
+  await panel.setViewportSize({ width: 380, height: 900 });
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tab=${jobTabId}`);
   try {
     await panel.waitForSelector(".suggestion", { timeout: 5000 });
@@ -157,6 +160,26 @@ try {
     .locator(".suggestion-value")
     .inputValue();
   check("side panel builds editable suggestions from the local profile", firstValue.length > 0);
+  const fieldTitles = await panel.locator(".suggestion .field-label").allInnerTexts();
+  check(
+    "repeated Workday date fields get contextual titles",
+    fieldTitles.includes("Work start month #1") &&
+      fieldTitles.includes("Work start year #1"),
+    JSON.stringify(fieldTitles.slice(0, 14)),
+  );
+  const booleanValues = await panel.locator(".suggestion .boolean-value").allInnerTexts();
+  check(
+    "checkbox suggestions use plain-language intent",
+    booleanValues.some((text) => text.includes("Check this box")) &&
+      !booleanValues.some((text) => text.trim().toLowerCase() === "true"),
+    JSON.stringify(booleanValues),
+  );
+  check(
+    "side-panel layout fits its narrow viewport",
+    await panel.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    ),
+  );
   const sensitiveSuggestionCount = await panel
     .locator(".suggestion.is-sensitive")
     .count();
@@ -257,6 +280,14 @@ try {
   );
   check("unmapped field untouched", values.favoriteColor === "");
   check("extension never submitted the application", values.submitted === false);
+  await panel.screenshot({
+    path: path.join(artifactsDir, "panel-workday.png"),
+    fullPage: true,
+  });
+  await jobPage.screenshot({
+    path: path.join(artifactsDir, "workday-fixture.png"),
+    fullPage: true,
+  });
 } catch (error) {
   check("E2E harness ran to completion", false, String(error));
 } finally {

@@ -35,9 +35,12 @@ return an explicit unsupported result.
 ### Side panel
 
 `src/sidepanel/main.ts` loads the local profile, asks the active content script
-for a scan, runs the deterministic matcher and renders a review list. Only
-checked fields with non-empty values are sent to the page. Sensitive and
-existing-value fields start unchecked.
+for a scan, runs the deterministic matcher and renders a review studio with a
+Scan → Review → Apply rail, a readiness ring, review-lane filters and a
+Recommended/Clear shortcut row. Only checked fields with non-empty values are
+sent to the page. Sensitive and existing-value fields start unchecked. For
+generic page labels such as "Month" or "Year", the displayed title uses the
+matched profile context so repeated Workday rows stay distinguishable.
 
 Profile editing, JSON import/export and clearing are local. Nothing in the side
 panel calls an external API.
@@ -70,7 +73,11 @@ explicit user check even when a value exists in the profile.
   checkboxes, radios, contenteditable, stale refs and unsupported widgets).
 - `scripts/e2e-extension.mjs` loads the built extension in Chromium and fills an
   original synthetic Workday-style page through the real side-panel message
-  path.
+  path, checks the narrow side-panel viewport and saves screenshots that stay
+  outside version control.
+- `tests/provenance.test.ts` blocks risk-bearing upstream identifiers,
+  third-party runtime dependencies, non-local runtime imports, extra shipped
+  assets and broadened permissions.
 
 ## Extension points
 

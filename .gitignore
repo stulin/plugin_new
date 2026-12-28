@@ -1,5 +1,6 @@
 node_modules/
 dist/
 coverage/
+tests/artifacts/
 *.log
 .DS_Store

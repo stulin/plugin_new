@@ -8,6 +8,7 @@
   </head>
   <body>
     <header class="app-header">
+      <div class="header-glow" aria-hidden="true"></div>
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
@@ -15,10 +16,11 @@
           </svg>
         </span>
         <div>
+          <span class="brand-overline">Application studio</span>
           <h1>Job Autofill</h1>
-          <p>Local-first application helper</p>
         </div>
       </div>
+      <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span>Local only</span>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Views">
@@ -34,10 +36,27 @@
       <div id="globalStatus" class="status-banner" role="status" hidden></div>
 
       <section id="autofillView" class="view" role="tabpanel" aria-labelledby="autofillTab">
+        <ol id="stageRail" class="stage-rail" aria-label="Autofill workflow">
+          <li data-stage="scan" class="stage is-active" aria-current="step">
+            <span class="stage-index">01</span><span>Scan</span>
+          </li>
+          <li data-stage="review" class="stage"><span class="stage-index">02</span><span>Review</span></li>
+          <li data-stage="apply" class="stage"><span class="stage-index">03</span><span>Apply</span></li>
+        </ol>
+
         <div class="page-card">
-          <div>
-            <span class="eyebrow">Current page</span>
-            <strong id="atsName">Not scanned yet</strong>
+          <div class="readiness-block">
+            <div id="readinessRing" class="readiness-ring" style="--progress: 0%" aria-hidden="true">
+              <div class="readiness-ring-inner">
+                <span id="readinessValue">–</span>
+                <small>ready</small>
+              </div>
+            </div>
+            <div class="page-meta">
+              <span class="eyebrow">Application page</span>
+              <strong id="atsName">Not scanned yet</strong>
+              <span id="readinessCaption" class="readiness-caption">Scan to begin</span>
+            </div>
           </div>
           <span id="fieldCount" class="pill">0 fields</span>
         </div>
@@ -48,6 +67,17 @@
         </div>
 
         <div id="fillSummary" class="summary" aria-live="polite" hidden></div>
+        <div id="reviewToolbar" class="review-toolbar" hidden>
+          <div class="filter-lanes" role="group" aria-label="Filter suggestions">
+            <button id="filterAll" class="lane is-active" data-filter="all" type="button">All</button>
+            <button id="filterReady" class="lane" data-filter="ready" type="button">Ready</button>
+            <button id="filterAttention" class="lane" data-filter="attention" type="button">Attention</button>
+          </div>
+          <div class="quick-actions">
+            <button id="selectRecommended" class="mini-action" type="button">Recommended</button>
+            <button id="clearSelection" class="mini-action" type="button">Clear</button>
+          </div>
+        </div>
         <div id="suggestions" class="suggestions"></div>
 
         <div id="autofillHint" class="empty-state">
@@ -56,6 +86,16 @@
       </section>
 
       <section id="profileView" class="view" role="tabpanel" aria-labelledby="profileTab" hidden>
+        <div class="profile-hero">
+          <div>
+            <span class="eyebrow">Private workspace</span>
+            <strong>Profile readiness</strong>
+          </div>
+          <div class="profile-meter">
+            <span id="profileReadiness">0%</span>
+            <div class="meter-track" aria-hidden="true"><i id="profileMeterFill"></i></div>
+          </div>
+        </div>
         <div class="notice">
           Your profile stays in this browser. Work authorization and self-identification answers are never auto-selected in the preview.
         </div>

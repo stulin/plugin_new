@@ -7,6 +7,11 @@
 - local profile model and editor
 - deterministic scan/match/preview/fill flow
 - Workday row and date-context support
+- dark editorial review studio with workflow rail, readiness ring, review
+  lanes, quick selection and keyboard fill
+- collapsible profile sections with completion counts and an overall readiness
+  meter
+- automated originality/provenance guard and a written differentiation record
 - local unit tests and real extension E2E
 
 Status: implemented in `20261229`.
