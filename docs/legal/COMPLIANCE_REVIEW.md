@@ -484,7 +484,10 @@ All links were accessed 29 December 2026.
       details above.
 - [ ] Set and test the real `APPLYLORE_CHECKOUT_URL` for a monetised build.
 - [ ] Appoint EU/UK representatives or restrict distribution as counsel advises.
-- [ ] Verify final ZIP from clean build; archive SHA-256 and source commit.
+- [x] Verify final ZIP from clean build; archive SHA-256 `307ef58b...cabf8a5`
+      and publish the release at
+      https://github.com/stulin/plugin_new/releases/tag/v1.0.0 (source commit
+      `c7e5859`). The uploaded ZIP was downloaded and its SHA-256 matched.
 - [ ] Obtain owner/counsel sign-off for brand, terms, privacy policy, EU/UK
       representatives, tax and merchant structure before paid launch.
 - [ ] Keep buyer order mapping and license issuance outside the extension.

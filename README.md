@@ -16,6 +16,8 @@ Copilot or any other job-autofill extension.
 - Development branch: `20261229`
 - Version: `1.0.0` (store submission candidate)
 - License: MIT (see [`LICENSE`](LICENSE))
+- Release: [ApplyLore v1.0.0 Chrome ZIP](https://github.com/stulin/plugin_new/releases/download/v1.0.0/applylore-1.0.0-chrome.zip)
+  · SHA-256 `307ef58ba8437a9092457dc3b50fa9424ef58bcd000c7b5aafa5ad208cabf8a5`
 - Store packet: [`store/listing.md`](store/listing.md)
 - Compliance review: [`docs/legal/COMPLIANCE_REVIEW.md`](docs/legal/COMPLIANCE_REVIEW.md)
 - Commercial runbook: [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md)
