@@ -67,22 +67,54 @@ describe("field matcher", () => {
     const fields = [
       scannedField({
         ref: "1",
-        label: "Gender",
+        label: "Are you legally authorized to work?",
         kind: "select",
-        options: [{ value: "d", label: "Decline to self identify" }],
+        options: [
+          { value: "yes", label: "Yes" },
+          { value: "no", label: "No" },
+        ],
       }),
-      scannedField({ ref: "2", label: "Veteran status" }),
+      scannedField({ ref: "2", label: "Will you require sponsorship?" }),
     ];
     const suggestions = matchFields(profile, fields);
     expect(suggestions).toHaveLength(2);
     expect(suggestions.every((item) => item.sensitive && !item.selected)).toBe(true);
-    expect(suggestions[0]?.value).toBe("Decline to self identify");
+    expect(suggestions[0]?.value).toBe("Yes");
 
     const noAnswer = sampleProfile();
-    noAnswer.selfIdentification.veteran = "";
+    noAnswer.workAuthorization.requiresSponsorship = "";
     expect(
-      matchFields(noAnswer, [scannedField({ ref: "2", label: "Veteran status" })]),
+      matchFields(noAnswer, [
+        scannedField({ ref: "2", label: "Will you require sponsorship?" }),
+      ]),
     ).toEqual([]);
+  });
+
+  it("never matches family, citizenship, birth, identifier, consent or self-identification fields", () => {
+    const fields = [
+      "Country of Citizenship",
+      "Country of Birth",
+      "Spouse First Name",
+      "Father's First Name",
+      "Previous Last Name",
+      "Date of Birth",
+      "Social Security Number",
+      "Gender",
+      "Veteran status",
+      "I agree to the privacy policy and terms",
+      "Applicant signature",
+      "Emergency contact phone",
+      "Reference email",
+    ].map((label, index) => scannedField({ ref: String(index + 1), label }));
+    expect(matchFields(sampleProfile(), fields)).toEqual([]);
+  });
+
+  it("does not auto-select a partial label match without an explicit attribute", () => {
+    const [suggestion] = matchFields(sampleProfile(), [
+      scannedField({ ref: "1", label: "Applicant First Name" }),
+    ]);
+    expect(suggestion?.path).toBe("personal.firstName");
+    expect(suggestion?.selected).toBe(false);
   });
 
   it("does not auto-select fields that already contain a value", () => {
@@ -237,5 +269,66 @@ describe("field matcher", () => {
     );
     expect(byAutocomplete.score).toBeGreaterThanOrEqual(byLabel.score);
     expect(byAutocomplete.score).toBeGreaterThanOrEqual(95);
+  });
+
+  it("matches enabled saved answers, respects the free limit and never overrides protected fields", () => {
+    const profile = sampleProfile({
+      answers: [
+        {
+          id: "hear-about-us",
+          question: "How did you hear about us?",
+          keywords: "referral source, source",
+          answer: "A friend",
+          enabled: true,
+        },
+        {
+          id: "start-date",
+          question: "When can you start?",
+          keywords: "availability, start date",
+          answer: "Four weeks",
+          enabled: true,
+        },
+        {
+          id: "disabled",
+          question: "What is your favourite colour?",
+          keywords: "",
+          answer: "Blue",
+          enabled: false,
+        },
+      ],
+    });
+    const fields = [
+      scannedField({ ref: "1", label: "How did you hear about us?" }),
+      scannedField({ ref: "2", label: "When can you start?" }),
+      scannedField({ ref: "3", label: "What is your favourite colour?" }),
+      scannedField({ ref: "4", label: "Gender" }),
+    ];
+    const limited = matchFields(profile, fields, { customAnswerLimit: 1 });
+    expect(limited.find((item) => item.ref === "1")?.path).toBe("answers.hear-about-us");
+    expect(limited.find((item) => item.ref === "1")?.selected).toBe(true);
+    expect(limited.find((item) => item.ref === "2")).toBeUndefined();
+    expect(limited.find((item) => item.ref === "3")).toBeUndefined();
+    expect(limited.find((item) => item.ref === "4")).toBeUndefined();
+  });
+
+  it("requires explicit review when a saved answer lands on work authorization", () => {
+    const profile = sampleProfile({
+      workAuthorization: { authorized: "Yes", requiresSponsorship: "" },
+      answers: [
+        {
+          id: "sponsor",
+          question: "Will you require sponsorship?",
+          keywords: "visa sponsorship",
+          answer: "No",
+          enabled: true,
+        },
+      ],
+    });
+    const [suggestion] = matchFields(profile, [
+      scannedField({ ref: "1", label: "Will you require sponsorship?" }),
+    ]);
+    expect(suggestion?.path).toBe("answers.sponsor");
+    expect(suggestion?.sensitive).toBe(true);
+    expect(suggestion?.selected).toBe(false);
   });
 });

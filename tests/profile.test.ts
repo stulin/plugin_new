@@ -11,7 +11,7 @@ import { sampleProfile } from "./helpers";
 describe("profile normalization", () => {
   it("creates a safe empty profile", () => {
     const profile = createEmptyProfile();
-    expect(profile.schemaVersion).toBe(1);
+    expect(profile.schemaVersion).toBe(2);
     expect(profile.personal.firstName).toBe("");
     expect(profile.work).toEqual([]);
     expect(profile.education).toEqual([]);
@@ -44,6 +44,30 @@ describe("profile normalization", () => {
     expect(profile.work).toEqual([]);
     expect(profile.education).toEqual([]);
     expect(profile.personal.firstName).toBe("");
+  });
+
+  it("discards legacy self-identification data and bounds imported rows and text", () => {
+    const profile = normalizeProfile({
+      schemaVersion: 1,
+      selfIdentification: {
+        gender: "Female",
+        ethnicity: "Example",
+        veteran: "No",
+        disability: "No",
+        lgbtq: "No",
+      },
+      personal: { firstName: "Ada\u0000\u202E", email: "ada@example.com" },
+      work: Array.from({ length: 60 }, (_, index) => ({
+        title: `Role ${index}`,
+        description: "x".repeat(5000),
+      })),
+      education: Array.from({ length: 60 }, () => ({ institution: "School" })),
+    });
+    expect("selfIdentification" in profile).toBe(false);
+    expect(profile.personal.firstName).toBe("Ada");
+    expect(profile.work).toHaveLength(50);
+    expect(profile.work[0]?.description.length).toBe(4000);
+    expect(profile.education).toHaveLength(50);
   });
 
   it("creates unique row identifiers", () => {

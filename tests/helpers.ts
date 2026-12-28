@@ -25,13 +25,6 @@ export function sampleProfile(overrides: Partial<Profile> = {}): Profile {
       authorized: "Yes",
       requiresSponsorship: "No",
     },
-    selfIdentification: {
-      gender: "Decline to self identify",
-      ethnicity: "Two or more races",
-      veteran: "I am not a protected veteran",
-      disability: "No, I do not have a disability",
-      lgbtq: "No",
-    },
     work: [
       {
         id: "work-1",

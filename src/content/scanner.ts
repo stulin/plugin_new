@@ -13,6 +13,8 @@ type Target = Element | Element[];
 
 let currentTargets = new Map<string, Target>();
 let generation = 0;
+let nextFormId = 1;
+const formIds = new WeakMap<HTMLFormElement, number>();
 
 const CONTROL_SELECTOR = [
   "input",
@@ -47,24 +49,72 @@ function textById(element: Element, ids: string, root: Document | ShadowRoot): s
     .join(" ");
 }
 
+function parentAcrossShadow(node: Element): Element | null {
+  if (node.parentElement) return node.parentElement;
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? root.host : null;
+}
+
 function isHiddenByTree(element: Element, skipVisibility: boolean | undefined): boolean {
   let node: Element | null = element;
   while (node) {
     if (node.hasAttribute("hidden") || attr(node, "aria-hidden") === "true") return true;
-    node = node.parentElement;
+    node = parentAcrossShadow(node);
   }
   if (skipVisibility) return false;
   const view = element.ownerDocument.defaultView;
   if (!view) return false;
-  const style = view.getComputedStyle(element);
-  if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
-    return true;
+  const visibilityAware = element as Element & {
+    checkVisibility?: (options?: { checkOpacity?: boolean; checkVisibilityCSS?: boolean }) => boolean;
+  };
+  if (typeof visibilityAware.checkVisibility === "function") {
+    try {
+      if (
+        !visibilityAware.checkVisibility({
+          checkOpacity: true,
+          checkVisibilityCSS: true,
+        })
+      ) {
+        return true;
+      }
+    } catch {
+      // Fall through to the explicit style and geometry checks.
+    }
+  }
+  node = element;
+  while (node) {
+    const style = view.getComputedStyle(node);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse" ||
+      Number.parseFloat(style.opacity || "1") === 0
+    ) {
+      return true;
+    }
+    node = parentAcrossShadow(node);
   }
   const rect = element.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0 && element.getClientRects().length === 0) {
+  if (
+    rect.width <= 0 ||
+    rect.height <= 0 ||
+    rect.right <= 0 ||
+    rect.bottom <= 0
+  ) {
     return true;
   }
   return false;
+}
+
+function formKey(form: HTMLFormElement | null): string {
+  if (!form) return "no-form";
+  let id = formIds.get(form);
+  if (!id) {
+    id = nextFormId;
+    nextFormId += 1;
+    formIds.set(form, id);
+  }
+  return `form-${id}`;
 }
 
 function fieldLabel(element: Element, root: Document | ShadowRoot): string {
@@ -268,7 +318,9 @@ export function scanDocument(
   currentTargets = new Map();
   const fields: ScannedField[] = [];
   const roots = collectRoots(root);
-  const claimedRadioNames = new Set<string>();
+  const rootsById = new Map<Document | ShadowRoot, number>();
+  roots.forEach((currentRoot, index) => rootsById.set(currentRoot, index));
+  const claimedRadioGroups = new Set<string>();
 
   for (const currentRoot of roots) {
     for (const element of Array.from(currentRoot.querySelectorAll(CONTROL_SELECTOR))) {
@@ -288,14 +340,15 @@ export function scanDocument(
 
       if (kind === "radio") {
         const radio = element as HTMLInputElement;
-        const groupKey = `${radio.name || radio.id || "unnamed"}::${currentRoot === root ? "root" : "shadow"}`;
-        if (!radio.name || claimedRadioNames.has(groupKey)) continue;
-        claimedRadioNames.add(groupKey);
-        const groupRoot = currentRoot instanceof Document ? currentRoot : currentRoot;
-        const group = Array.from(groupRoot.querySelectorAll('input[type="radio"]')).filter(
+        if (!radio.name) continue;
+        const groupKey = `${rootsById.get(currentRoot) ?? "root"}::${formKey(radio.form)}::${radio.name}`;
+        if (claimedRadioGroups.has(groupKey)) continue;
+        claimedRadioGroups.add(groupKey);
+        const group = Array.from(currentRoot.querySelectorAll('input[type="radio"]')).filter(
           (candidate): candidate is HTMLInputElement =>
             candidate instanceof HTMLInputElement &&
             candidate.name === radio.name &&
+            candidate.form === radio.form &&
             !candidate.disabled &&
             !isHiddenByTree(candidate, options.skipVisibility),
         );

@@ -1,47 +1,55 @@
 # Roadmap
 
-## Phase 1 — clean-room foundation (this branch)
+## Phase 1 — clean-room foundation (implemented)
 
 - original MIT-licensed extension code
-- minimal permissions and scoped ATS content scripts
+- minimal permissions and six declared ATS host patterns
 - local profile model and editor
 - deterministic scan/match/preview/fill flow
 - Workday row and date-context support
-- dark editorial review studio with workflow rail, readiness ring, review
-  lanes, quick selection and keyboard fill
-- collapsible profile sections with completion counts and an overall readiness
-  meter
-- automated originality/provenance guard and a written differentiation record
+- encrypted local vault with explicit first-run consent
+- dark review studio with workflow rail, readiness ring, review lanes, quick
+  selection, keyboard fill and collapsible profile sections
+- saved-answer library and offline-verified Pro entitlement
+- automated provenance guard, release checker and store ZIP
 - local unit tests and real extension E2E
 
-Status: implemented in `20261229`.
+Status: implemented on `20261229`; store submission candidate.
 
-## Phase 2 — Workday production depth
+## Phase 2 — deeper ATS production coverage
 
-- custom button/dropdown/typeahead support
-- Add Another handling and step transitions
+- custom accessible ARIA/button/typeahead combobox support
+- Add Another handling and controlled step transitions with explicit user action
 - controlled-input rerender recovery and duplicate-report prevention
-- authorized real-candidate Workday DOM validation
-- more ATS fixtures from first-party observations
+- authorised real-candidate validation on each named ATS
+- additional fixtures from first-party observations
+- user-visible diagnostics for unresolved widgets
 
-## Phase 3 — documents and profile
+Status: deliberately not yet shipped; the current release reports unsupported
+widgets rather than claiming complete parity.
+
+## Phase 3 — documents and profile depth
 
 - local PDF/DOCX résumé import and review
-- original resume file upload via DataTransfer
-- profile backup compatibility and export summaries
+- résumé attachment through native file inputs with explicit user action
+- multiple role/region profiles or regional answer packs
+- encrypted backup portability (with a free plaintext export path retained)
 
-## Phase 4 — commercial layer
+## Phase 4 — commercial and distribution layer
 
-- local monthly free quota with application deduplication
-- dry-run mode
-- offline P-256 Pro license issuance/verification and settings UI
-- payment provider decision and integration
-- privacy policy, terms, store assets and licensing review
+- offline Pro key issuance tooling and activation UI (implemented)
+- pricing, MoR checkout and listing packet (prepared; account setup is an owner
+  action)
+- local interaction metrics without telemetry (optional, privacy review needed)
+- coach/university seat packs or regional rule packs after demand validation
+- payment-provider fulfilment automation with updated privacy/processor terms
 
 ## Release gates
 
-- typecheck, unit tests, build and E2E pass
-- packaged extension includes MIT license and third-party notices
+- typecheck, unit tests, E2E and `pnpm release` pass
+- packaged extension includes MIT licence and third-party notices
 - no `<all_urls>` host permission, no remote code, no analytics
-- no automatic submit or mass-apply behavior
-- authorized real-site validation before claiming production readiness
+- no automatic submit or mass-apply behaviour
+- public privacy policy and sale terms reachable at the listing URLs
+- final brand/trademark and legal review signed off by the owner/counsel
+- authorised real-site validation before claiming full production ATS coverage

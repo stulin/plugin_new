@@ -3,10 +3,68 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Job Autofill</title>
+    <title>ApplyLore</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
+    <section id="onboardingView" class="onboarding" aria-labelledby="onboardingTitle" hidden>
+      <div class="onboarding-card">
+        <div class="brand onboarding-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <path d="M5 12.5l4.2 4.2L19 6.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <div>
+            <span class="brand-overline">Private application studio</span>
+            <strong>ApplyLore</strong>
+          </div>
+        </div>
+        <span class="eyebrow">Local vault</span>
+        <h1 id="onboardingTitle">Your applications stay yours.</h1>
+        <p id="onboardingLead" class="onboarding-lead">
+          Only the form you choose to scan is compared with the profile in this encrypted
+          vault. Your profile is never uploaded to us or to a cloud account.
+        </p>
+        <ul class="onboarding-points">
+          <li>Encrypted in this browser with a passphrase you control.</li>
+          <li>No account, analytics, cloud sync or developer access to your profile.</li>
+          <li>No submit, Continue, CAPTCHA bypass or bulk application flow.</li>
+          <li>Voluntary self-identification is never stored or filled.</li>
+        </ul>
+        <form id="vaultForm" novalidate>
+          <div id="vaultCreateFields">
+            <label class="vault-label" for="passphraseInput">Create a vault passphrase</label>
+            <input id="passphraseInput" class="vault-input" type="password" autocomplete="new-password" minlength="10" placeholder="At least 10 characters" />
+            <label class="vault-label" for="passphraseConfirm">Confirm passphrase</label>
+            <input id="passphraseConfirm" class="vault-input" type="password" autocomplete="new-password" minlength="10" placeholder="Type it again" />
+            <label class="check-row onboarding-consent" for="consentCheckbox">
+              <input id="consentCheckbox" type="checkbox" />
+              <span>
+                I agree to the local processing described in the
+                <a id="privacyLink" href="https://stulin.github.io/plugin_new/privacy.html" target="_blank" rel="noreferrer">Privacy Policy</a>,
+                and I understand that I must review every value before submitting an application.
+              </span>
+            </label>
+          </div>
+          <div id="vaultUnlockFields" hidden>
+            <label class="vault-label" for="unlockPassphrase">Vault passphrase</label>
+            <input id="unlockPassphrase" class="vault-input" type="password" autocomplete="current-password" placeholder="Unlock this browser's vault" />
+          </div>
+          <div id="onboardingError" class="inline-status is-error" role="alert" hidden></div>
+          <button id="vaultSubmitButton" class="btn btn-primary onboarding-submit" type="submit">Create encrypted vault</button>
+        </form>
+        <button id="resetVaultButton" class="onboarding-reset" type="button" hidden>
+          Forgot passphrase? Reset local vault
+        </button>
+        <p class="onboarding-footnote">
+          Your passphrase is never stored by this extension and cannot be recovered. If you forget it,
+          the encrypted profile cannot be read and must be reset.
+        </p>
+      </div>
+    </section>
+
+    <div id="appRoot" hidden>
     <header class="app-header">
       <div class="header-glow" aria-hidden="true"></div>
       <div class="brand">
@@ -16,8 +74,8 @@
           </svg>
         </span>
         <div>
-          <span class="brand-overline">Application studio</span>
-          <h1>Job Autofill</h1>
+          <span class="brand-overline">Private application studio</span>
+          <h1>ApplyLore</h1>
         </div>
       </div>
       <span class="privacy-chip"><span class="privacy-dot" aria-hidden="true"></span>Local only</span>
@@ -27,8 +85,11 @@
       <button id="autofillTab" class="tab is-active" role="tab" aria-selected="true" aria-controls="autofillView" type="button">
         Autofill
       </button>
-      <button id="profileTab" class="tab" role="tab" aria-selected="false" aria-controls="profileView" type="button">
+      <button id="profileTab" class="tab" role="tab" aria-selected="false" aria-controls="profileView" tabindex="-1" type="button">
         Profile
+      </button>
+      <button id="proTab" class="tab" role="tab" aria-selected="false" aria-controls="proView" tabindex="-1" type="button">
+        Pro
       </button>
     </nav>
 
@@ -55,10 +116,10 @@
             <div class="page-meta">
               <span class="eyebrow">Application page</span>
               <strong id="atsName">Not scanned yet</strong>
-              <span id="readinessCaption" class="readiness-caption">Scan to begin</span>
+              <span id="readinessCaption" class="readiness-caption" aria-live="polite">Scan to begin</span>
             </div>
           </div>
-          <span id="fieldCount" class="pill">0 fields</span>
+          <span id="fieldCount" class="pill" aria-live="polite">0 fields</span>
         </div>
 
         <div class="action-row">
@@ -97,7 +158,7 @@
           </div>
         </div>
         <div class="notice">
-          Your profile stays in this browser. Work authorization and self-identification answers are never auto-selected in the preview.
+          Your profile is encrypted in this browser. Voluntary self-identification is never stored or filled, and work authorization answers are never auto-selected.
         </div>
         <form id="profileForm" novalidate>
           <div id="profileFields"></div>
@@ -112,8 +173,48 @@
         <div id="profileStatus" class="inline-status" aria-live="polite"></div>
         <div id="storageFootnote" class="footnote"></div>
       </section>
+
+      <section id="proView" class="view pro-view" role="tabpanel" aria-labelledby="proTab" hidden>
+        <div class="pro-hero">
+          <span class="eyebrow">Optional upgrade</span>
+          <h2>More answers. Same private vault.</h2>
+          <p>
+            The core filler and encrypted vault stay free. Pro unlocks unlimited saved answers for the
+            screening questions that repeat across applications.
+          </p>
+        </div>
+        <div class="pro-plan-card">
+          <div>
+            <span class="eyebrow">Current plan</span>
+            <strong id="proPlanName">Free</strong>
+            <span id="proPlanDetail" class="pro-plan-detail">3 saved answers included</span>
+          </div>
+          <span id="proPlanBadge" class="plan-badge">FREE</span>
+        </div>
+        <ul class="pro-feature-list">
+          <li><strong>Free</strong><span>Encrypted local vault, unlimited contact and history fills, up to 3 saved answers.</span></li>
+          <li><strong>Pro</strong><span>Unlimited saved answers, license support, and the update term shown at checkout.</span></li>
+          <li><strong>Both</strong><span>No account, no analytics, no automatic submission, no data sent to the developer.</span></li>
+        </ul>
+        <button id="buyProButton" class="btn btn-primary pro-buy" type="button" hidden>Get Pro license</button>
+        <div class="pro-license-box">
+          <label class="vault-label" for="licenseInput">License key</label>
+          <textarea id="licenseInput" class="pro-license-input" rows="3" spellcheck="false" placeholder="AL1..."></textarea>
+          <div class="pro-license-actions">
+            <button id="activateLicenseButton" class="btn" type="button">Activate license</button>
+            <button id="deactivateLicenseButton" class="btn btn-danger" type="button">Remove license</button>
+          </div>
+          <div id="proStatus" class="inline-status" aria-live="polite"></div>
+        </div>
+        <p class="footnote">
+          License verification happens on this device with a public key. A license key is not your
+          vault passphrase. <a class="inline-link" href="https://stulin.github.io/plugin_new/terms.html" target="_blank" rel="noreferrer">Sale terms</a>
+          and <a class="inline-link" href="https://stulin.github.io/plugin_new/privacy.html" target="_blank" rel="noreferrer">Privacy Policy</a> apply.
+        </p>
+      </section>
     </main>
 
     <script type="module" src="sidepanel.js"></script>
+    </div>
   </body>
 </html>

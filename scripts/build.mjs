@@ -5,6 +5,22 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
+const testHooks = process.env.AUTOFILL_TEST_HOOKS === "1";
+const checkoutUrl = (process.env.APPLYLORE_CHECKOUT_URL ?? "").trim();
+if (checkoutUrl && !checkoutUrl.startsWith("https://")) {
+  throw new Error("APPLYLORE_CHECKOUT_URL must be an https:// URL when set.");
+}
+const define = {
+  __APPLYLORE_CHECKOUT_URL__: JSON.stringify(checkoutUrl),
+};
+const testTabPlugin = {
+  name: "autofill-test-tab",
+  setup(build) {
+    build.onResolve({ filter: /^\.\/tab-context$/ }, () => ({
+      path: path.join(root, "src", "sidepanel", "tab-context.e2e.ts"),
+    }));
+  },
+};
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -20,6 +36,9 @@ await build({
   target: "chrome114",
   outdir: dist,
   legalComments: "none",
+  minifySyntax: !testHooks,
+  define,
+  plugins: testHooks ? [testTabPlugin] : [],
 });
 
 await build({
@@ -30,6 +49,7 @@ await build({
   target: "chrome114",
   outdir: dist,
   legalComments: "none",
+  define,
 });
 
 await cp(path.join(root, "manifest.json"), path.join(dist, "manifest.json"));

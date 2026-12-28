@@ -8,16 +8,75 @@ export interface CandidateEntry {
   autocomplete?: string[];
   sensitive?: boolean;
   rowScope?: string;
+  custom?: boolean;
 }
+
+export interface MatchOptions {
+  customAnswerLimit?: number;
+}
+
+type MatchSignal = "autocomplete" | "automation" | "name" | "id" | "label" | "aria" | "placeholder" | "context";
 
 interface Signal {
   text: string;
   weight: number;
+  source: MatchSignal;
 }
 
 const MATCH_THRESHOLD = 68;
 const HIGH_CONFIDENCE = 95;
 const MEDIUM_CONFIDENCE = 78;
+
+const BLOCKED_FIELD_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
+  { pattern: /\bspouse\b/, reason: "relationship context" },
+  { pattern: /\bfather\b/, reason: "relationship context" },
+  { pattern: /\bmother\b/, reason: "relationship context" },
+  { pattern: /\bparent\b/, reason: "relationship context" },
+  { pattern: /\bguardian\b/, reason: "relationship context" },
+  { pattern: /\bsibling\b/, reason: "relationship context" },
+  { pattern: /\bbrother\b/, reason: "relationship context" },
+  { pattern: /\bsister\b/, reason: "relationship context" },
+  { pattern: /\bchild\b|\bchildren\b/, reason: "relationship context" },
+  { pattern: /\bdependent\b/, reason: "relationship context" },
+  { pattern: /\bemergency\b/, reason: "emergency-contact context" },
+  { pattern: /\breference\b|\breferee\b/, reason: "reference context" },
+  { pattern: /\bcitizenship\b|\bnationality\b/, reason: "citizenship/nationality context" },
+  { pattern: /\bcountry of birth\b|\bbirth country\b|\bplace of birth\b|\bbirthplace\b/, reason: "birth-place context" },
+  { pattern: /\bdate of birth\b|\bbirth date\b|\bdob\b|\bage\b/, reason: "date-of-birth/age context" },
+  { pattern: /\bssn\b|\bsocial security\b|\bsocial insurance\b|\bnational id\b|\bpassport\b|\btax id\b|\bdriver s? license\b/, reason: "government-identifier context" },
+  { pattern: /\bgender\b|\bsex\b|\brace\b|\bethnicity\b|\bveteran\b|\bdisability\b|\blgbtq\b|\bsexual orientation\b/, reason: "self-identification context" },
+  { pattern: /\breligion\b|\bpolitical\b|\bmarital status\b|\bnational origin\b/, reason: "protected-characteristic context" },
+  { pattern: /\bprivacy policy\b|\bterms\b|\bconditions\b/, reason: "terms/privacy context" },
+  { pattern: /\bconsent\b|\bcertify\b|\bcertification\b|\battest\b|\backnowledge\b|\bdeclaration\b/, reason: "consent/certification context" },
+  { pattern: /\bsignature\b|\be sign\b|\belectronic signature\b/, reason: "signature context" },
+  { pattern: /\bbackground check\b|\bdrug test\b/, reason: "screening context" },
+];
+
+const RELATIONSHIP_NAME_PATTERN = /\bprevious\b|\bformer\b|\bmaiden\b|\bbirth\b|\balias\b|\bpre marriage\b|\bpremarital\b/;
+const CUSTOM_REVIEW_CONTEXT =
+  /\bauthoriz\w*\b|\bsponsor\w*\b|\bvisa\b|\bsalar\w*\b|\bcompensation\b|\bdesired pay\b|\bnotice period\b|\brelocation\b/;
+
+function normalizedFieldContext(field: ScannedField): string {
+  return normalizeText(
+    [
+      field.label,
+      field.ariaLabel,
+      field.name,
+      field.id,
+      field.placeholder,
+      field.autocomplete,
+      field.automationId,
+      ...field.contextHints,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
+export function fieldProtectionReason(field: ScannedField): string | undefined {
+  const context = normalizedFieldContext(field);
+  return BLOCKED_FIELD_PATTERNS.find(({ pattern }) => pattern.test(context))?.reason;
+}
 
 export function normalizeText(value: unknown): string {
   const source = String(value ?? "")
@@ -54,7 +113,10 @@ function add(
   out.push({ path, label, value: next, aliases, ...extra });
 }
 
-export function buildCandidateEntries(profile: Profile): CandidateEntry[] {
+export function buildCandidateEntries(
+  profile: Profile,
+  options: MatchOptions = {},
+): CandidateEntry[] {
   const out: CandidateEntry[] = [];
 
   add(out, "personal.firstName", "First name", profile.personal.firstName, [
@@ -124,22 +186,6 @@ export function buildCandidateEntries(profile: Profile): CandidateEntry[] {
     "requires sponsorship", "require sponsorship", "require visa sponsorship",
     "will you require sponsorship", "sponsorship required", "need sponsorship",
   ], { sensitive: true });
-  add(out, "selfIdentification.gender", "Gender", profile.selfIdentification.gender, [
-    "gender", "sex", "gender identity",
-  ], { sensitive: true });
-  add(out, "selfIdentification.ethnicity", "Ethnicity / race", profile.selfIdentification.ethnicity, [
-    "ethnicity", "race", "race ethnicity", "ethnic background",
-  ], { sensitive: true });
-  add(out, "selfIdentification.veteran", "Veteran status", profile.selfIdentification.veteran, [
-    "veteran", "veteran status", "protected veteran", "protected veteran status",
-  ], { sensitive: true });
-  add(out, "selfIdentification.disability", "Disability status", profile.selfIdentification.disability, [
-    "disability", "disability status", "disability self identification",
-  ], { sensitive: true });
-  add(out, "selfIdentification.lgbtq", "LGBTQ+", profile.selfIdentification.lgbtq, [
-    "lgbtq", "lgbt", "lgbtqia", "sexual orientation",
-  ], { sensitive: true });
-
   add(out, "skills", "Skills", profile.skills, ["skills", "key skills", "skill set"]);
   add(out, "languages", "Languages", profile.languages, [
     "languages", "language", "languages spoken",
@@ -203,31 +249,59 @@ export function buildCandidateEntries(profile: Profile): CandidateEntry[] {
     ], { rowScope });
   });
 
+  const customLimit = Math.max(
+    0,
+    options.customAnswerLimit ?? profile.answers.length,
+  );
+  profile.answers
+    .filter(
+      (rule) =>
+        rule.enabled &&
+        rule.question.trim().length > 0 &&
+        rule.answer.trim().length > 0,
+    )
+    .slice(0, customLimit)
+    .forEach((rule) => {
+      const aliases = unique([
+        rule.question,
+        ...rule.keywords.split(/[,\n;|]+/).map((keyword) => keyword.trim()),
+      ]);
+      add(
+        out,
+        `answers.${rule.id}`,
+        `Saved answer: ${rule.question.slice(0, 60)}`,
+        rule.answer,
+        aliases,
+        { custom: true },
+      );
+    });
+
   return out;
 }
 
 function fieldSignals(field: ScannedField): Signal[] {
   const signals: Signal[] = [];
-  const addSignal = (text: string, weight: number) => {
-    if (clean(text)) signals.push({ text, weight });
+  const addSignal = (text: string, weight: number, source: MatchSignal) => {
+    if (clean(text)) signals.push({ text, weight, source });
   };
 
   for (const value of field.autocomplete.split(/\s+/)) {
-    addSignal(value, 130);
+    addSignal(value, 130, "autocomplete");
   }
-  addSignal(field.automationId, 112);
-  addSignal(field.name, 108);
-  addSignal(field.id, 108);
-  addSignal(field.label, 104);
-  addSignal(field.ariaLabel, 104);
-  addSignal(field.placeholder, 96);
+  addSignal(field.automationId, 112, "automation");
+  addSignal(field.name, 108, "name");
+  addSignal(field.id, 108, "id");
+  addSignal(field.label, 104, "label");
+  addSignal(field.ariaLabel, 104, "aria");
+  addSignal(field.placeholder, 96, "placeholder");
   addSignal(
     [field.label, field.ariaLabel, field.placeholder, ...field.contextHints]
       .filter(Boolean)
       .join(" "),
     98,
+    "context",
   );
-  for (const hint of field.contextHints) addSignal(hint, 58);
+  for (const hint of field.contextHints) addSignal(hint, 58, "context");
   return signals;
 }
 
@@ -291,18 +365,71 @@ export function scoreCandidate(
   return { score: Math.round(best), reason };
 }
 
-export function matchFields(profile: Profile, fields: ScannedField[]): Suggestion[] {
-  const entries = buildCandidateEntries(profile);
+const PERSON_NAME_PATHS = new Set([
+  "personal.firstName",
+  "personal.middleName",
+  "personal.lastName",
+  "personal.fullName",
+  "personal.preferredName",
+]);
+
+function aliasList(entry: CandidateEntry): string[] {
+  return entry.aliases.map(normalizeText).filter(Boolean);
+}
+
+function autoSelectionEligible(field: ScannedField, entry: CandidateEntry): boolean {
+  const autocompleteTokens = new Set(
+    field.autocomplete.split(/\s+/).map((token) => token.toLowerCase()).filter(Boolean),
+  );
+  if ((entry.autocomplete ?? []).some((token) => autocompleteTokens.has(token))) return true;
+
+  // Workday and similar ATS pages repeat the same controls in row-scoped
+  // containers. A high-confidence, strictly row-matched candidate is safe to
+  // propose as selected; unrelated and relationship fields are blocked before
+  // this point.
+  if (entry.rowScope && field.rowScope === entry.rowScope) return true;
+
+  const aliases = new Set(aliasList(entry));
+  const directSignals = [field.label, field.ariaLabel, field.name, field.id]
+    .map(normalizeText)
+    .filter(Boolean);
+  if (directSignals.some((signal) => aliases.has(signal))) return true;
+
+  const automation = normalizeText(field.automationId);
+  if (!automation) return false;
+  return aliasList(entry).some((alias) => ` ${automation} `.includes(` ${alias} `));
+}
+
+function customAnswerNeedsReview(field: ScannedField): boolean {
+  return CUSTOM_REVIEW_CONTEXT.test(normalizedFieldContext(field));
+}
+
+export function matchFields(
+  profile: Profile,
+  fields: ScannedField[],
+  options: MatchOptions = {},
+): Suggestion[] {
+  const entries = buildCandidateEntries(profile, options);
   const suggestions: Suggestion[] = [];
 
   for (const field of fields) {
-    const scoped = entries.filter((entry) =>
-      field.rowScope ? entry.rowScope === field.rowScope : !entry.rowScope,
-    );
+    if (fieldProtectionReason(field)) continue;
+    const fieldContext = normalizedFieldContext(field);
+    const scoped = entries.filter((entry) => {
+      if (PERSON_NAME_PATHS.has(entry.path) && RELATIONSHIP_NAME_PATTERN.test(fieldContext)) {
+        return false;
+      }
+      return field.rowScope ? entry.rowScope === field.rowScope : !entry.rowScope;
+    });
     const ranked = scoped
       .map((entry) => ({ entry, ...scoreCandidate(field, entry) }))
       .filter((item) => item.score >= MATCH_THRESHOLD)
-      .sort((a, b) => b.score - a.score || a.entry.path.localeCompare(b.entry.path));
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          Number(a.entry.custom === true) - Number(b.entry.custom === true) ||
+          a.entry.path.localeCompare(b.entry.path),
+      );
 
     const best = ranked[0];
     if (!best) continue;
@@ -314,13 +441,17 @@ export function matchFields(profile: Profile, fields: ScannedField[]): Suggestio
         : best.score >= MEDIUM_CONFIDENCE
           ? "medium"
           : "low";
-    const sensitive = best.entry.sensitive === true;
+    const sensitive =
+      best.entry.sensitive === true ||
+      (best.entry.custom === true && customAnswerNeedsReview(field));
     const lowMargin = margin < 8;
+    const autoEligible = autoSelectionEligible(field, best.entry);
     const selected =
       confidence === "high" &&
       !sensitive &&
       !field.hasValue &&
-      !lowMargin;
+      !lowMargin &&
+      autoEligible;
 
     suggestions.push({
       ref: field.ref,
@@ -339,7 +470,9 @@ export function matchFields(profile: Profile, fields: ScannedField[]): Suggestio
           ? "Sensitive field: confirm from your profile"
           : field.hasValue
             ? "Field already has a value"
-            : best.reason,
+            : !autoEligible && confidence === "high"
+              ? "High-confidence match - check this box to include it"
+              : best.reason,
     });
   }
 

@@ -1,8 +1,8 @@
 {
-  "name": "plugin-new",
-  "version": "0.1.0",
+  "name": "applylore",
+  "version": "1.0.0",
   "private": true,
-  "description": "Local-first job application autofill for Chrome.",
+  "description": "ApplyLore: private, local-first job application autofill for Chrome.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node scripts/build.mjs && node scripts/e2e-extension.mjs",
-    "test:all": "tsc --noEmit && vitest run && node scripts/build.mjs && node scripts/e2e-extension.mjs"
+    "test:e2e": "node scripts/e2e-extension.mjs",
+    "test:all": "tsc --noEmit && vitest run && node scripts/e2e-extension.mjs",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "release": "node scripts/package-release.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.2.9",

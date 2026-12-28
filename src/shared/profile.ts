@@ -1,10 +1,12 @@
 import type {
+  AnswerRule,
   Education,
   Profile,
   WorkExperience,
 } from "./types";
 
-export const PROFILE_STORAGE_KEY = "jobAutofill.profile.v1";
+export const PROFILE_STORAGE_KEY = "jobAutofill.profile.v2";
+export const LEGACY_PROFILE_STORAGE_KEY = "jobAutofill.profile.v1";
 
 export function makeId(prefix: string): string {
   const cryptoApi = globalThis.crypto;
@@ -41,9 +43,19 @@ export function emptyEducation(): Education {
   };
 }
 
+export function emptyAnswerRule(): AnswerRule {
+  return {
+    id: makeId("answer"),
+    question: "",
+    keywords: "",
+    answer: "",
+    enabled: true,
+  };
+}
+
 export function createEmptyProfile(): Profile {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     personal: {
       firstName: "",
       middleName: "",
@@ -66,23 +78,23 @@ export function createEmptyProfile(): Profile {
       authorized: "",
       requiresSponsorship: "",
     },
-    selfIdentification: {
-      gender: "",
-      ethnicity: "",
-      veteran: "",
-      disability: "",
-      lgbtq: "",
-    },
     work: [],
     education: [],
+    answers: [],
     skills: "",
     languages: "",
     updatedAt: new Date().toISOString(),
   };
 }
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim();
+function text(value: unknown, maxLength = 500): string {
+  const source =
+    typeof value === "string" ? value : value == null ? "" : String(value);
+  return source
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .trim()
+    .slice(0, maxLength);
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -100,7 +112,6 @@ export function normalizeProfile(raw: unknown): Profile {
   const base = createEmptyProfile();
   const personal = object(value.personal);
   const workAuthorization = object(value.workAuthorization);
-  const selfIdentification = object(value.selfIdentification);
 
   const personalKeys = Object.keys(base.personal) as Array<keyof typeof base.personal>;
   for (const key of personalKeys) {
@@ -114,18 +125,11 @@ export function normalizeProfile(raw: unknown): Profile {
     base.workAuthorization[key] = text(workAuthorization[key]);
   }
 
-  const selfKeys = Object.keys(base.selfIdentification) as Array<
-    keyof typeof base.selfIdentification
-  >;
-  for (const key of selfKeys) {
-    base.selfIdentification[key] = text(selfIdentification[key]);
-  }
-
-  base.work = list(value.work).map((entry) => {
+  base.work = list(value.work).slice(0, 50).map((entry) => {
     const row = object(entry);
     const fallback = emptyWork();
     return {
-      id: text(row.id) || fallback.id,
+      id: text(row.id, 100) || fallback.id,
       title: text(row.title),
       company: text(row.company),
       location: text(row.location),
@@ -134,15 +138,15 @@ export function normalizeProfile(raw: unknown): Profile {
       endMonth: text(row.endMonth),
       endYear: text(row.endYear),
       current: row.current === true || row.current === "true",
-      description: text(row.description),
+      description: text(row.description, 4000),
     };
   });
 
-  base.education = list(value.education).map((entry) => {
+  base.education = list(value.education).slice(0, 50).map((entry) => {
     const row = object(entry);
     const fallback = emptyEducation();
     return {
-      id: text(row.id) || fallback.id,
+      id: text(row.id, 100) || fallback.id,
       institution: text(row.institution),
       degree: text(row.degree),
       fieldOfStudy: text(row.fieldOfStudy),
@@ -152,8 +156,23 @@ export function normalizeProfile(raw: unknown): Profile {
     };
   });
 
-  base.skills = text(value.skills);
-  base.languages = text(value.languages);
+  base.answers = list(value.answers)
+    .slice(0, 50)
+    .map((entry) => {
+      const row = object(entry);
+      const fallback = emptyAnswerRule();
+      return {
+        id: text(row.id, 100) || fallback.id,
+        question: text(row.question, 300),
+        keywords: text(row.keywords, 600),
+        answer: text(row.answer, 4000),
+        enabled: row.enabled !== false,
+      };
+    })
+    .filter((rule) => rule.question.trim().length > 0);
+
+  base.skills = text(value.skills, 2000);
+  base.languages = text(value.languages, 2000);
   base.updatedAt = text(value.updatedAt) || base.updatedAt;
   return base;
 }
@@ -161,7 +180,7 @@ export function normalizeProfile(raw: unknown): Profile {
 export function hasUsableProfile(profile: Profile): boolean {
   if (Object.values(profile.personal).some((value) => value.length > 0)) return true;
   if (Object.values(profile.workAuthorization).some((value) => value.length > 0)) return true;
-  if (Object.values(profile.selfIdentification).some((value) => value.length > 0)) return true;
   if (profile.work.length > 0 || profile.education.length > 0) return true;
+  if (profile.answers.some((rule) => rule.answer.trim().length > 0)) return true;
   return Boolean(profile.skills || profile.languages);
 }

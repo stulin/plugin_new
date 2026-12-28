@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy · ApplyLore</title>
+    <meta
+      name="description"
+      content="How ApplyLore handles profile data in a local encrypted vault, and what the payment and support providers receive."
+    />
+    <link rel="icon" href="assets/icon128.png" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a class="brand" href="./">
+          <img src="assets/icon128.png" alt="" width="42" height="42" />
+          <span>ApplyLore</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="./">Home</a>
+          <a href="terms.html">Sale Terms</a>
+          <a href="https://github.com/stulin/plugin_new">GitHub</a>
+        </nav>
+      </header>
+
+      <main class="legal">
+        <h1>Privacy Policy</h1>
+        <p class="legal-meta">Effective and last updated: 29 December 2026</p>
+
+        <div class="callout">
+          ApplyLore is local-first. The extension has no account system, no analytics and no
+          developer-operated server. Your profile and saved answers are encrypted on your device
+          and are not sent to us.
+        </div>
+
+        <h2>1. Who we are</h2>
+        <p>
+          ApplyLore is an independent software project operated by the developer publishing at
+          <a href="https://github.com/stulin">github.com/stulin</a> (“ApplyLore”, “we”, “us”).
+          For this policy, the operator is the controller of any personal data that it actually
+          determines the purposes and means for. You can contact us through the
+          <a href="https://github.com/stulin/plugin_new/issues">public support tracker</a>.
+          For a privacy request, open an issue with the title “Privacy request” and do not put
+          personal or sensitive information in the issue; we will arrange a private channel.
+        </p>
+        <p>
+          This policy describes the ApplyLore Chrome extension, our websites, and the optional Pro
+          license service. A separate merchant of record may provide checkout services under its
+          own privacy notice.
+        </p>
+
+        <h2>2. What the extension handles on your device</h2>
+        <p>
+          ApplyLore handles the following categories only when you choose to enter them or use the
+          scan and fill actions:
+        </p>
+        <ul>
+          <li>
+            <strong>Profile and contact information</strong> that you enter, such as name, email
+            address, phone number, postal address, LinkedIn, GitHub, website, skills and languages.
+          </li>
+          <li>
+            <strong>Employment and education information</strong> such as job titles, employers,
+            locations, dates, descriptions, schools, degrees, fields of study and GPA.
+          </li>
+          <li>
+            <strong>Work authorization information</strong> that you explicitly choose to enter.
+            Work authorization is treated as sensitive in the product and is never selected for
+            filling automatically.
+          </li>
+          <li>
+            <strong>Saved answers</strong> that you define for recurring screening questions, plus
+            the question text and optional keywords used to match them.
+          </li>
+          <li>
+            <strong>Form content on the page you choose to scan</strong>: field labels, attributes,
+            options and the values you approve. This is processed in memory to produce suggestions
+            and is not stored as page content or sent to us.
+          </li>
+          <li>
+            <strong>Local settings and consent records</strong>: vault metadata, the consent
+            version you accepted, license status and local usage preferences.
+          </li>
+        </ul>
+        <p>
+          <strong>We do not ask for or store voluntary self-identification answers</strong>
+          (gender, race or ethnicity, veteran status, disability status, or LGBTQ+ information) in
+          the profile. Those fields remain manual on the application page.
+        </p>
+        <p>
+          We do not handle passwords, government identification numbers, payment card data,
+          browsing history lists, cookies, keystrokes or mouse activity. The extension does not
+          embed analytics or advertising SDKs and does not make network requests.
+        </p>
+
+        <h2>3. Why we handle it and on what basis</h2>
+        <ul>
+          <li>
+            <strong>Local autofill and saved answers</strong>: to provide the feature you request,
+            match form fields and fill the values you approve. For users in the EEA or UK, this is
+            processing necessary to provide the requested service, together with your consent
+            where the law requires it.
+          </li>
+          <li>
+            <strong>Optional sensitive work-authorization answers</strong>: only at your explicit
+            direction when you enter the answer and choose it for a fill. You can leave it blank.
+          </li>
+          <li>
+            <strong>Security and integrity</strong>: to keep the vault locked, verify a license
+            locally and prevent accidental filling of protected fields.
+          </li>
+          <li>
+            <strong>Legal obligations</strong>: to respond to valid legal requests and maintain
+            records required of a seller, where applicable.
+          </li>
+        </ul>
+
+        <h2>4. Encryption and local storage</h2>
+        <p>
+          On first use you create a vault passphrase. ApplyLore derives a key with
+          PBKDF2-HMAC-SHA256 (600,000 iterations, random 16-byte salt) and encrypts the profile and
+          saved answers with AES-256-GCM using a new random IV for each save. The resulting
+          ciphertext is stored in <code>chrome.storage.local</code>. The passphrase itself is never
+          stored or transmitted. A derived session key is kept in Chrome's in-memory
+          <code>storage.session</code> only for the current browser session and is discarded when
+          that session ends.
+        </p>
+        <p>
+          This is real encryption at rest, but it is not a warranty against every local threat.
+          Anyone who can control your unlocked browser profile, your operating-system account or
+          the extension's runtime may be able to view data while the vault is unlocked. Use a
+          strong, unique passphrase and keep your device and browser profile secure.
+        </p>
+        <p>
+          If you forget your passphrase, the profile cannot be decrypted and cannot be recovered.
+          You can reset the vault, export a plaintext backup while unlocked, or clear the data.
+        </p>
+
+        <h2>5. No sale, advertising or developer access</h2>
+        <p>
+          We do not sell, rent, trade or share your profile, form content, saved answers or
+          browsing activity. We do not use them for advertising, profiling, credit decisions or
+          any purpose unrelated to the autofill feature. Only you and software running on your
+          device can read the local vault.
+        </p>
+        <p>
+          The extension does not transmit user data to the developer or to any third party. If
+          you export a plaintext backup, the resulting file leaves the encrypted vault and is under
+          your control; Protect it like a résumé containing personal information.
+        </p>
+
+        <h2>6. Optional Pro purchases</h2>
+        <p>
+          If you buy an optional Pro license, the purchase is completed through the external
+          checkout identified in the extension. That checkout is operated by a third-party
+          merchant of record. The merchant may collect your name, email address, billing address,
+          payment details, tax information and order metadata to process the payment, comply with
+          tax law, prevent fraud, issue invoices and handle refunds. We do not receive your full
+          card details.
+        </p>
+        <p>
+          We receive the order and license-administration data needed to issue, deliver and
+          support a license, such as an order identifier, purchaser email, country, product and
+          refund status. We use it for contract performance, accounting/tax compliance, support
+          and fraud prevention. We do not receive your vault or profile. The merchant of record
+          is not Google; Google is not the seller of ApplyLore Pro.
+        </p>
+        <p>
+          The extension stores a signed license key locally so it can verify Pro features offline.
+          The key contains an opaque license/order identifier and dates, not your email address. It
+          is not your vault passphrase. You can remove it from the Pro screen.
+        </p>
+
+        <h2>7. Support and public communications</h2>
+        <p>
+          Support is provided through the public GitHub issue tracker. Anything you post there is
+          public, so do not include your profile, application answers, passphrase, license key or
+          other sensitive information. If you contact us for a privacy request, we may ask for
+          information needed to verify and handle it, but we will not ask you to send your entire
+          profile.
+        </p>
+
+        <h2>8. Sharing and processors</h2>
+        <p>
+          We do not share profile data with third parties. Limited service-provider data may be
+          processed by (a) the merchant of record and its payment/tax providers for a Pro
+          purchase, and (b) GitHub for issue hosting and source collaboration. Those providers
+          operate under their own terms and privacy notices. If we are legally required to
+          disclose information, we may do so to the extent required by law, but the extension
+          itself does not give us access to your vault.
+        </p>
+
+        <h2>9. Retention</h2>
+        <ul>
+          <li>
+            <strong>Vault data</strong> remains on your device until you use “Clear”, reset the
+            vault or uninstall the extension. Chrome removes extension storage on uninstall.
+          </li>
+          <li>
+            <strong>Session keys</strong> are kept only in Chrome's in-memory session storage and
+            are discarded when the browser session ends.
+          </li>
+          <li>
+            <strong>License key</strong> remains locally until you remove it or uninstall the
+            extension. The merchant keeps transaction records as required by law.
+          </li>
+          <li>
+            <strong>Support messages</strong> are kept only as long as needed to resolve the
+            request and meet legal obligations.
+          </li>
+        </ul>
+
+        <h2>10. Your privacy rights</h2>
+        <p>
+          Depending on where you live, including the EEA, UK, California, Canada and other
+          jurisdictions, you may have rights to be informed, access, correct, delete, restrict,
+          object, port or withdraw consent, and to complain to a supervisory authority. Because
+          the developer never holds your vault, you can exercise most of these rights directly:
+        </p>
+        <ul>
+          <li>View and correct your profile on the Profile screen.</li>
+          <li>Export a plaintext copy from the Profile screen (work-authorization answers are omitted).</li>
+          <li>Clear your data using “Clear”, or reset the encrypted vault.</li>
+          <li>Remove the local license from the Pro screen.</li>
+          <li>Uninstall the extension to remove its local storage.</li>
+        </ul>
+        <p>
+          You may contact us through the support tracker for a request concerning purchase or
+          support records. We will not discriminate against you for exercising a privacy right. If
+          you are in California, we do not sell or share personal information as those terms are
+          defined by the CCPA/CPRA, and we do not use sensitive personal information for inferring
+          characteristics. We do not knowingly collect information from children under 16; the
+          extension is intended for working-age job seekers.
+        </p>
+
+        <h2>11. International transfers</h2>
+        <p>
+          The extension does not transfer your profile or form content internationally. Purchase
+          and support providers may process transaction or support data in the United States and
+          other countries where they operate, using their own contractual safeguards and privacy
+          notices as required by applicable law.
+        </p>
+
+        <h2>12. Changes to this policy</h2>
+        <p>
+          We may update this policy to reflect product changes, legal requirements or provider
+          changes. We will post the new effective date here and, where a change is material and
+          the extension handles data differently, provide an in-product notice or ask for renewed
+          consent before the change applies. The current version is always available at this URL.
+        </p>
+
+        <h2>13. Chrome Web Store Limited Use</h2>
+        <p>
+          The use of information received from Google APIs will adhere to the Chrome Web Store User
+          Data Policy, including the Limited Use requirements. ApplyLore uses its permissions only
+          to provide the user-facing autofill and review features described above. It does not
+          transfer data for advertising, sale, creditworthiness or unrelated purposes.
+        </p>
+
+        <h2>14. Contact</h2>
+        <p>
+          ApplyLore support and privacy requests:
+          <a href="https://github.com/stulin/plugin_new/issues">github.com/stulin/plugin_new/issues</a>.
+          Do not post personal data in a public issue. The extension's source and release history
+          are at <a href="https://github.com/stulin/plugin_new">github.com/stulin/plugin_new</a>.
+        </p>
+
+        <p class="legal-meta">
+          This policy describes the current implementation. It is not a substitute for advice from
+          a qualified lawyer in your jurisdiction.
+        </p>
+      </main>
+    </div>
+  </body>
+</html>

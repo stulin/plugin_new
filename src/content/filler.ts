@@ -8,6 +8,16 @@ export interface FillOutcome {
 
 type Target = Element | Element[];
 
+const UNSUPPORTED_INPUT_TYPES = new Set([
+  "date",
+  "datetime-local",
+  "month",
+  "week",
+  "time",
+  "range",
+  "color",
+]);
+
 function normalized(value: string): string {
   return normalizeText(value);
 }
@@ -109,6 +119,12 @@ function fireInput(element: Element, value: string): void {
 
 function fillTextLike(element: HTMLInputElement | HTMLTextAreaElement, value: string): FillOutcome {
   if (element.disabled || element.readOnly) return { status: "unsupported", message: "Read-only field" };
+  if (element instanceof HTMLInputElement && UNSUPPORTED_INPUT_TYPES.has(element.type.toLowerCase())) {
+    return {
+      status: "unsupported",
+      message: "This date or constrained picker needs manual input",
+    };
+  }
   const combobox =
     element.getAttribute("role") === "combobox" ||
     element.getAttribute("aria-autocomplete") === "list" ||
@@ -120,7 +136,14 @@ function fillTextLike(element: HTMLInputElement | HTMLTextAreaElement, value: st
   element.focus();
   nativeSet(element, "value", value);
   fireInput(element, value);
+  const accepted = element.value;
   element.blur();
+  if (accepted !== value) {
+    return {
+      status: "unsupported",
+      message: "The page did not accept this value; enter it manually",
+    };
+  }
   return { status: "filled" };
 }
 
@@ -137,7 +160,14 @@ function fillSelect(element: HTMLSelectElement, value: string): FillOutcome {
   element.focus();
   nativeSet(element, "value", choice.item.value);
   fireInput(element, value);
+  const accepted = element.value === choice.item.value;
   element.blur();
+  if (!accepted) {
+    return {
+      status: "unsupported",
+      message: "The page rejected this selection; choose it manually",
+    };
+  }
   return { status: "filled" };
 }
 
@@ -146,10 +176,31 @@ function fillCheckbox(element: HTMLInputElement, value: string): FillOutcome {
   const desired = parseBooleanValue(value);
   if (element.checked === desired) return { status: "already-set" };
   element.click();
+  if (element.checked !== desired) {
+    return { status: "unsupported", message: "The page rejected this checkbox change" };
+  }
   return { status: "filled" };
 }
 
 function fillRadioGroup(radios: HTMLInputElement[], value: string): FillOutcome {
+  const first = radios[0];
+  if (!first) return { status: "unsupported", message: "Empty radio group" };
+  if (radios.some((radio) => !radio.isConnected)) {
+    return { status: "stale", message: "The page changed; scan again" };
+  }
+  if (
+    radios.some(
+      (radio) =>
+        radio.type !== "radio" ||
+        radio.name !== first.name ||
+        radio.form !== first.form,
+    )
+  ) {
+    return { status: "stale", message: "The choice group changed; scan again" };
+  }
+  if (radios.some((radio) => radio.disabled)) {
+    return { status: "unsupported", message: "Some choices are disabled" };
+  }
   const choice = pickBestOption(
     radios,
     value,
@@ -161,8 +212,10 @@ function fillRadioGroup(radios: HTMLInputElement[], value: string): FillOutcome 
   );
   if (!choice) return { status: "no-option-match", message: "No matching choice" };
   if (choice.item.checked) return { status: "already-set" };
-  if (choice.item.disabled) return { status: "unsupported", message: "Disabled choice" };
   choice.item.click();
+  if (!choice.item.checked) {
+    return { status: "unsupported", message: "The page rejected this choice" };
+  }
   return { status: "filled" };
 }
 
@@ -171,6 +224,9 @@ export async function fillTarget(target: Target, desiredValue: string): Promise<
   if (Array.isArray(target)) {
     const radios = target.filter((item): item is HTMLInputElement => item instanceof HTMLInputElement);
     if (!radios.length) return { status: "unsupported", message: "Empty radio group" };
+    if (radios.length !== target.length) {
+      return { status: "stale", message: "The choice group changed; scan again" };
+    }
     return fillRadioGroup(radios, value);
   }
 
@@ -191,12 +247,41 @@ export async function fillTarget(target: Target, desiredValue: string): Promise<
       element.getAttribute("contenteditable") === "true" ||
       element.getAttribute("contenteditable") === "")
   ) {
+    if (element.getAttribute("aria-readonly") === "true") {
+      return { status: "unsupported", message: "Read-only editor" };
+    }
     if (element.textContent === value) return { status: "already-set" };
+    if (element.childElementCount > 0) {
+      return {
+        status: "unsupported",
+        message: "This rich-text editor needs manual input",
+      };
+    }
     element.focus();
-    element.textContent = value;
-    element.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-    element.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    const documentApi = element.ownerDocument;
+    let inserted = false;
+    if (typeof documentApi.execCommand === "function") {
+      try {
+        const selection = documentApi.getSelection();
+        const range = documentApi.createRange();
+        range.selectNodeContents(element);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        inserted = documentApi.execCommand("insertText", false, value);
+      } catch {
+        inserted = false;
+      }
+    }
+    if (!inserted) element.textContent = value;
+    fireInput(element, value);
+    const accepted = element.textContent === value;
     element.blur();
+    if (!accepted) {
+      return {
+        status: "unsupported",
+        message: "The editor did not accept this value; enter it manually",
+      };
+    }
     return { status: "filled" };
   }
   return { status: "unsupported", message: "Unsupported field type" };

@@ -33,6 +33,21 @@ describe("page filler", () => {
     expect(input.value).toBe("");
   });
 
+  it("refuses constrained date pickers and reports values the page rejects", async () => {
+    document.body.innerHTML = `<input id="month" type="month" /><input id="name" />`;
+    const month = document.getElementById("month") as HTMLInputElement;
+    expect((await fillTarget(month, "06")).status).toBe("unsupported");
+    expect(month.value).toBe("");
+
+    const name = document.getElementById("name") as HTMLInputElement;
+    name.addEventListener("input", () => {
+      name.value = "";
+    });
+    const rejected = await fillTarget(name, "Ada");
+    expect(rejected.status).toBe("unsupported");
+    expect(name.value).toBe("");
+  });
+
   it("selects the best matching native option", async () => {
     document.body.innerHTML = `
       <select id="country">
@@ -84,6 +99,14 @@ describe("page filler", () => {
     expect(note.textContent).toBe("Short answer");
   });
 
+  it("does not destroy rich contenteditable content", async () => {
+    document.body.innerHTML = `<div id="rich" contenteditable="true"><p>Existing</p></div>`;
+    const editor = document.getElementById("rich") as HTMLElement;
+    const result = await fillTarget(editor, "Replacement");
+    expect(result.status).toBe("unsupported");
+    expect(editor.textContent).toBe("Existing");
+  });
+
   it("reports stale elements and file inputs as not silently filled", async () => {
     const detached = document.createElement("input");
     expect((await fillTarget(detached, "x")).status).toBe("stale");
@@ -91,6 +114,16 @@ describe("page filler", () => {
     file.type = "file";
     document.body.append(file);
     expect((await fillTarget(file, "resume.pdf")).status).toBe("unsupported");
+  });
+
+  it("reports stale radio groups after the page changes", async () => {
+    document.body.innerHTML = `
+      <label><input type="radio" name="choice" value="a" /> A</label>
+      <label><input type="radio" name="choice" value="b" /> B</label>`;
+    const radios = Array.from(document.querySelectorAll('input[type="radio"]'));
+    document.body.innerHTML = "";
+    const result = await fillTarget(radios, "A");
+    expect(result.status).toBe("stale");
   });
 
   it("scores exact options above fuzzy alternatives and parses yes/no", () => {

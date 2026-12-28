@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 2,
+  "personal": {
+    "firstName": "Ada",
+    "middleName": "",
+    "lastName": "Lovelace",
+    "preferredName": "Ada",
+    "email": "ada@example.com",
+    "phone": "5550100",
+    "phoneCountryCode": "+44",
+    "addressLine1": "12 St James Square",
+    "addressLine2": "",
+    "city": "London",
+    "state": "",
+    "postalCode": "SW1Y 4LB",
+    "country": "United Kingdom",
+    "linkedin": "https://linkedin.com/in/ada",
+    "github": "https://github.com/ada",
+    "website": "https://ada.example.com"
+  },
+  "workAuthorization": {
+    "authorized": "Yes",
+    "requiresSponsorship": "No"
+  },
+  "work": [
+    {
+      "id": "work-1",
+      "title": "Lead Programmer",
+      "company": "Analytical Engines",
+      "location": "London",
+      "startMonth": "06",
+      "startYear": "1842",
+      "endMonth": "03",
+      "endYear": "1843",
+      "current": false,
+      "description": "Wrote notes on the analytical engine."
+    },
+    {
+      "id": "work-2",
+      "title": "Research Assistant",
+      "company": "Royal Observatory",
+      "location": "London",
+      "startMonth": "01",
+      "startYear": "1840",
+      "endMonth": "",
+      "endYear": "",
+      "current": true,
+      "description": "Supported astronomical calculations."
+    }
+  ],
+  "education": [
+    {
+      "id": "edu-1",
+      "institution": "University of London",
+      "degree": "Master's",
+      "fieldOfStudy": "Mathematics",
+      "startYear": "1837",
+      "endYear": "1840",
+      "gpa": "4.0"
+    }
+  ],
+  "answers": [
+    {
+      "id": "hear-about-us",
+      "question": "How did you hear about us?",
+      "keywords": "referral source, where did you hear",
+      "answer": "A friend",
+      "enabled": true
+    },
+    {
+      "id": "start-window",
+      "question": "When can you start?",
+      "keywords": "start date, availability",
+      "answer": "Four weeks",
+      "enabled": true
+    },
+    {
+      "id": "relocation",
+      "question": "Are you willing to relocate?",
+      "keywords": "relocation, open to moving",
+      "answer": "Yes",
+      "enabled": true
+    }
+  ],
+  "skills": "Mathematics, Analysis, Writing",
+  "languages": "English, French",
+  "updatedAt": "2026-12-29T00:00:00.000Z"
+}

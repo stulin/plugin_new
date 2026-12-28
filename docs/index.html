@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ApplyLore — Private job-application autofill</title>
+    <meta
+      name="description"
+      content="ApplyLore is a review-first Chrome extension that fills job application forms from an encrypted local vault. No account, no cloud sync, no automatic submission."
+    />
+    <link rel="icon" href="assets/icon128.png" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a class="brand" href="./">
+          <img src="assets/icon128.png" alt="" width="42" height="42" />
+          <span>ApplyLore</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="#privacy">Privacy</a>
+          <a href="#pro">Pro</a>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Sale Terms</a>
+          <a href="https://github.com/stulin/plugin_new">GitHub</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Private application studio</p>
+            <h1>Fill faster.<br />Stay in control.</h1>
+            <p class="hero-lead">
+              ApplyLore is a review-first Chrome extension for job applications. Your profile and
+              saved answers live in a passphrase-locked vault on your device.
+            </p>
+            <div class="hero-actions">
+              <a class="button primary" href="https://chromewebstore.google.com/search/ApplyLore">Find on Chrome Web Store</a>
+              <a class="button" href="https://github.com/stulin/plugin_new">View the source</a>
+            </div>
+            <p class="hero-note">No account. No automatic submit. No profile data sent to the developer.</p>
+          </div>
+          <div class="shot-frame">
+            <img
+              src="assets/screenshot-1.png"
+              alt="ApplyLore side panel showing a review queue of editable suggestions"
+              width="1280"
+              height="800"
+            />
+          </div>
+        </section>
+
+        <section class="section" id="difference">
+          <p class="eyebrow">What is different</p>
+          <h2>A calm review studio, not another auto-apply bot.</h2>
+          <p class="section-lead">
+            You see every proposed value before the fill action runs, and you remain responsible for
+            clicking Continue or Submit.
+          </p>
+          <div class="feature-grid">
+            <article class="feature">
+              <span class="feature-tag">Encrypted by default</span>
+              <h3>A local vault with a real passphrase</h3>
+              <p>
+                AES-256-GCM encryption with PBKDF2-SHA256 key derivation protects your profile and
+                saved answers. The passphrase is never stored by the extension.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="feature-tag">Review-first</span>
+              <h3>See the reason before the field changes</h3>
+              <p>
+                Each suggestion shows its source, confidence and a clear title. Protected legal,
+                consent, family and self-identification fields are deliberately excluded.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="feature-tag">Saved answers</span>
+              <h3>Remember the questions that always come back</h3>
+              <p>
+                Add your own screening answers once and reuse them locally. The free plan includes
+                three; Pro removes the limit.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="feature-tag">Human control</span>
+              <h3>No Continue, no Submit, no CAPTCHA bypass</h3>
+              <p>
+                ApplyLore fills fields only after you choose to fill them. It never clicks through
+                application steps, submits an application or runs unattended.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="privacy">
+          <div class="split">
+            <div class="split-image">
+              <img
+                src="assets/screenshot-3.png"
+                alt="ApplyLore saved answers screen with a dark review studio interface"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+            </div>
+            <div>
+              <p class="eyebrow">Privacy without an asterisk</p>
+              <h2>Your career history is not our data asset.</h2>
+              <p class="section-lead">
+                ApplyLore has no backend, no analytics, no advertising and no remote code. The
+                extension does not send your profile, form contents or browsing activity to the
+                developer.
+              </p>
+              <ul class="check-list">
+                <li>Only <code>storage</code> and <code>sidePanel</code> permissions, plus six declared ATS host patterns.</li>
+                <li>Voluntary self-identification is never stored or filled.</li>
+                <li>Work authorization can be saved only as a sensitive suggestion and is never selected automatically.</li>
+                <li>Export is optional and plaintext; it warns you and omits work-authorization answers.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="pro">
+          <p class="eyebrow">Simple commercial model</p>
+          <h2>Free core. Optional Pro answer library.</h2>
+          <p class="section-lead">
+            No account is required to use the extension. A Pro license unlocks unlimited saved
+            answers and is activated offline with a signed license key.
+          </p>
+          <div class="price-card">
+            <article class="plan">
+              <h3>Free</h3>
+              <p>The private vault, full manual-review autofill and three saved answers.</p>
+              <p class="price">$0</p>
+            </article>
+            <article class="plan pro">
+              <h3>Pro</h3>
+              <p>Unlimited saved answers. The license term and price are shown at checkout.</p>
+              <p class="price">Optional <small>no auto-renewal</small></p>
+              <p><a href="terms.html">Read the sale terms and refund policy</a>.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>ApplyLore · Independent local-first software.</span>
+        <nav aria-label="Legal and support">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Sale Terms</a>
+          <a href="https://github.com/stulin/plugin_new/issues">Support</a>
+          <a href="https://github.com/stulin/plugin_new">Source</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>

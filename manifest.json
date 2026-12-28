@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Job Autofill",
-  "version": "0.1.0",
-  "description": "Local-first autofill for job applications. You review and submit.",
+  "name": "ApplyLore — Local Job Autofill",
+  "version": "1.0.0",
+  "description": "Private job-application autofill with an encrypted local vault and a review-first fill studio.",
+  "minimum_chrome_version": "114",
   "permissions": ["storage", "sidePanel"],
   "action": {
-    "default_title": "Open Job Autofill"
+    "default_title": "Open ApplyLore",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "background": {
     "service_worker": "background.js",

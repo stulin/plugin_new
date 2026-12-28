@@ -22,14 +22,6 @@ export interface WorkAuthorization {
   requiresSponsorship: string;
 }
 
-export interface SelfIdentification {
-  gender: string;
-  ethnicity: string;
-  veteran: string;
-  disability: string;
-  lgbtq: string;
-}
-
 export interface WorkExperience {
   id: string;
   title: string;
@@ -43,6 +35,14 @@ export interface WorkExperience {
   description: string;
 }
 
+export interface AnswerRule {
+  id: string;
+  question: string;
+  keywords: string;
+  answer: string;
+  enabled: boolean;
+}
+
 export interface Education {
   id: string;
   institution: string;
@@ -54,12 +54,12 @@ export interface Education {
 }
 
 export interface Profile {
-  schemaVersion: 1;
+  schemaVersion: 2;
   personal: PersonalInfo;
   workAuthorization: WorkAuthorization;
-  selfIdentification: SelfIdentification;
   work: WorkExperience[];
   education: Education[];
+  answers: AnswerRule[];
   skills: string;
   languages: string;
   updatedAt: string;

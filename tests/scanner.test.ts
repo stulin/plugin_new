@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { detectAts, workdayRowScope } from "../src/content/adapters";
 import { resolveTarget, scanDocument } from "../src/content/scanner";
 
@@ -84,6 +84,45 @@ describe("page scanner", () => {
     shadow!.innerHTML = `<label for="city">City</label><input id="city" />`;
     const { fields } = scanDocument(document, { skipVisibility: true });
     expect(fields.map((field) => field.id)).toEqual(["city"]);
+  });
+
+  it("separates same-named radio groups in different forms", () => {
+    document.body.innerHTML = `
+      <form><fieldset><legend>Choice A</legend>
+        <label><input type="radio" name="shared" value="a" /> A</label>
+      </fieldset></form>
+      <form><fieldset><legend>Choice B</legend>
+        <label><input type="radio" name="shared" value="b" /> B</label>
+      </fieldset></form>`;
+    const { fields } = scanDocument(document, { skipVisibility: true });
+    expect(fields.filter((field) => field.kind === "radio")).toHaveLength(2);
+  });
+
+  it("skips controls hidden by an ancestor opacity or display style", () => {
+    const rect = {
+      width: 120,
+      height: 24,
+      top: 0,
+      left: 0,
+      right: 120,
+      bottom: 24,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(rect);
+    try {
+      document.body.innerHTML = `
+        <div style="opacity: 0"><input id="ghost" /></div>
+        <div style="display: none"><input id="gone" /></div>
+        <label for="visible">Visible</label><input id="visible" />`;
+      const { fields } = scanDocument(document);
+      expect(fields.map((field) => field.id)).toEqual(["visible"]);
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 
   it("recognizes Workday repeating row scopes and nearest automation contexts", () => {

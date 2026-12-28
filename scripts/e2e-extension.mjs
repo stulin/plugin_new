@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,10 +8,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const extensionDir = path.join(root, "dist");
 const artifactsDir = path.join(root, "tests", "artifacts");
 fs.mkdirSync(artifactsDir, { recursive: true });
-if (!fs.existsSync(path.join(extensionDir, "manifest.json"))) {
-  console.error("dist/manifest.json is missing. Run `pnpm build` first.");
-  process.exit(2);
-}
+const build = spawnSync(process.execPath, [path.join(root, "scripts", "build.mjs")], {
+  env: { ...process.env, AUTOFILL_TEST_HOOKS: "1" },
+  stdio: "inherit",
+});
+if (build.status !== 0) process.exit(build.status ?? 1);
 
 const fixture = fs.readFileSync(
   path.join(root, "tests", "fixtures", "workday.html"),
@@ -18,7 +20,7 @@ const fixture = fs.readFileSync(
 );
 const jobUrl = "https://acme.wd5.myworkdayjobs.com/en-US/External/apply";
 const profile = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   personal: {
     firstName: "Ada",
     middleName: "",
@@ -38,13 +40,6 @@ const profile = {
     website: "https://ada.example.com",
   },
   workAuthorization: { authorized: "Yes", requiresSponsorship: "No" },
-  selfIdentification: {
-    gender: "Decline to self identify",
-    ethnicity: "Two or more races",
-    veteran: "I am not a protected veteran",
-    disability: "No, I do not have a disability",
-    lgbtq: "No",
-  },
   work: [
     {
       id: "work-1",
@@ -80,6 +75,36 @@ const profile = {
       startYear: "1837",
       endYear: "1840",
       gpa: "4.0",
+    },
+  ],
+  answers: [
+    {
+      id: "hear-about-us",
+      question: "How did you hear about us?",
+      keywords: "referral source, where did you hear",
+      answer: "A friend",
+      enabled: true,
+    },
+    {
+      id: "start-window",
+      question: "When can you start?",
+      keywords: "start date, availability",
+      answer: "Four weeks",
+      enabled: true,
+    },
+    {
+      id: "relocation",
+      question: "Are you willing to relocate?",
+      keywords: "relocation, open to moving",
+      answer: "Yes",
+      enabled: true,
+    },
+    {
+      id: "office-preference",
+      question: "Which office location do you prefer?",
+      keywords: "office preference, preferred office",
+      answer: "London",
+      enabled: true,
     },
   ],
   skills: "Mathematics, Analysis, Writing",
@@ -123,10 +148,6 @@ try {
     return route.abort();
   });
 
-  await worker.evaluate(async (value) => {
-    await chrome.storage.local.set({ "jobAutofill.profile.v1": value });
-  }, profile);
-
   const jobPage = await context.newPage();
   await jobPage.goto(jobUrl, { waitUntil: "domcontentloaded" });
   await jobPage.waitForSelector("#firstName", { timeout: 15000 });
@@ -140,6 +161,47 @@ try {
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 380, height: 900 });
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tab=${jobTabId}`);
+  await panel.waitForSelector("#onboardingView:not([hidden])", { timeout: 5000 });
+  await panel.screenshot({ path: path.join(artifactsDir, "raw-onboarding.png") });
+  await panel.fill("#passphraseInput", "correct horse battery staple");
+  await panel.fill("#passphraseConfirm", "correct horse battery staple");
+  await panel.check("#consentCheckbox");
+  await panel.click("#vaultSubmitButton");
+  await panel.waitForSelector("#appRoot:not([hidden])", { timeout: 10000 });
+  check(
+    "first-run disclosure creates an encrypted vault",
+    (await panel.locator("#profileView").isVisible()) === true,
+  );
+  const storageAfterSetup = await worker.evaluate(() => chrome.storage.local.get(null));
+  check(
+    "profile data is encrypted at rest with no legacy plaintext copy",
+    JSON.stringify(storageAfterSetup).includes('"ciphertext"') &&
+      JSON.stringify(storageAfterSetup).includes("ada@example.com") === false &&
+      storageAfterSetup["jobAutofill.profile.v1"] === undefined &&
+      storageAfterSetup["jobAutofill.profile.v2"] === undefined,
+    JSON.stringify(Object.keys(storageAfterSetup)),
+  );
+
+  panel.once("dialog", (dialog) => void dialog.accept());
+  await panel.setInputFiles("#importFile", {
+    name: "profile.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(profile), "utf8"),
+  });
+  await panel.waitForFunction(
+    () => /imported/i.test(document.getElementById("profileStatus")?.textContent ?? ""),
+    undefined,
+    { timeout: 10000 },
+  );
+  const answerSection = panel
+    .locator("details.form-section")
+    .filter({ hasText: "Saved answers" })
+    .first();
+  await answerSection.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await panel.waitForTimeout(120);
+  await panel.screenshot({ path: path.join(artifactsDir, "raw-answers.png") });
+  await panel.click("#autofillTab");
+  await panel.click("#scanButton");
   try {
     await panel.waitForSelector(".suggestion", { timeout: 5000 });
   } catch {
@@ -180,6 +242,7 @@ try {
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
     ),
   );
+  await panel.screenshot({ path: path.join(artifactsDir, "raw-review.png") });
   const sensitiveSuggestionCount = await panel
     .locator(".suggestion.is-sensitive")
     .count();
@@ -188,7 +251,7 @@ try {
     .count();
   check(
     "sensitive suggestions are shown but start unchecked",
-    sensitiveSuggestionCount >= 2 && checkedSensitiveCount === 0,
+    sensitiveSuggestionCount >= 1 && checkedSensitiveCount === 0,
     JSON.stringify({ sensitiveSuggestionCount, checkedSensitiveCount }),
   );
   await panel.click("#fillButton");
@@ -207,6 +270,8 @@ try {
       email: value("email"),
       phone: value("phone"),
       linkedin: value("linkedin"),
+      hearAboutUs: value("hear-about-us"),
+      officePreference: value("office-preference"),
       work1Title: value("work1-title"),
       work1Company: value("work1-company"),
       work1Location: value("work1-location"),
@@ -244,6 +309,16 @@ try {
     JSON.stringify({ country: values.country, firstName: values.firstName, email: values.email }),
   );
   check(
+    "a saved answer fills a recurring screening question",
+    values.hearAboutUs === "A friend",
+    JSON.stringify({ hearAboutUs: values.hearAboutUs }),
+  );
+  check(
+    "the free plan ignores saved answers beyond the first three",
+    values.officePreference === "",
+    JSON.stringify({ officePreference: values.officePreference }),
+  );
+  check(
     "first Workday experience row filled with its own dates and description",
     values.work1Title === "Lead Programmer" &&
       values.work1Company === "Analytical Engines" &&
@@ -274,7 +349,7 @@ try {
       values.educationGpa === "4.0",
   );
   check(
-    "sensitive disclosures were not auto-filled",
+    "self-identification stayed empty and sensitive work authorization was not auto-filled",
     values.gender === "" && values.workAuth === "",
     JSON.stringify({ gender: values.gender, workAuth: values.workAuth }),
   );

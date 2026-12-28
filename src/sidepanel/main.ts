@@ -1,12 +1,29 @@
 import {
   createEmptyProfile,
+  emptyAnswerRule,
   emptyEducation,
   emptyWork,
   hasUsableProfile,
+  LEGACY_PROFILE_STORAGE_KEY,
   normalizeProfile,
   PROFILE_STORAGE_KEY,
 } from "../shared/profile";
+import {
+  LICENSE_STORAGE_KEY,
+  verifyLicenseToken,
+  type Entitlement,
+} from "../shared/license";
 import { matchFields } from "../shared/matcher";
+import {
+  createVault,
+  isVaultRecord,
+  MIN_PASSPHRASE_LENGTH,
+  openVault,
+  resealVault,
+  unlockVault,
+  VAULT_STORAGE_KEY,
+  type VaultRecord,
+} from "../shared/vault";
 import type {
   ContentRequest,
   ContentResponse,
@@ -18,6 +35,12 @@ import type {
   Suggestion,
   WorkExperience,
 } from "../shared/types";
+import { forcedTestTabId, TEST_HOOKS_ENABLED } from "./tab-context";
+
+declare const __APPLYLORE_CHECKOUT_URL__: string;
+
+const CHECKOUT_URL = __APPLYLORE_CHECKOUT_URL__;
+const FREE_ANSWER_RULE_LIMIT = 3;
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -27,8 +50,10 @@ function byId<T extends HTMLElement>(id: string): T {
 
 const autofillTab = byId<HTMLButtonElement>("autofillTab");
 const profileTab = byId<HTMLButtonElement>("profileTab");
+const proTab = byId<HTMLButtonElement>("proTab");
 const autofillView = byId<HTMLElement>("autofillView");
 const profileView = byId<HTMLElement>("profileView");
+const proView = byId<HTMLElement>("proView");
 const globalStatus = byId<HTMLDivElement>("globalStatus");
 const stageRail = byId<HTMLOListElement>("stageRail");
 const readinessRing = byId<HTMLDivElement>("readinessRing");
@@ -58,6 +83,28 @@ const importProfileButton = byId<HTMLButtonElement>("importProfileButton");
 const clearProfileButton = byId<HTMLButtonElement>("clearProfileButton");
 const importFile = byId<HTMLInputElement>("importFile");
 const storageFootnote = byId<HTMLDivElement>("storageFootnote");
+const onboardingView = byId<HTMLElement>("onboardingView");
+const appRoot = byId<HTMLElement>("appRoot");
+const onboardingTitle = byId<HTMLHeadingElement>("onboardingTitle");
+const onboardingLead = byId<HTMLParagraphElement>("onboardingLead");
+const vaultForm = byId<HTMLFormElement>("vaultForm");
+const vaultCreateFields = byId<HTMLDivElement>("vaultCreateFields");
+const vaultUnlockFields = byId<HTMLDivElement>("vaultUnlockFields");
+const passphraseInput = byId<HTMLInputElement>("passphraseInput");
+const passphraseConfirm = byId<HTMLInputElement>("passphraseConfirm");
+const unlockPassphrase = byId<HTMLInputElement>("unlockPassphrase");
+const consentCheckbox = byId<HTMLInputElement>("consentCheckbox");
+const onboardingError = byId<HTMLDivElement>("onboardingError");
+const vaultSubmitButton = byId<HTMLButtonElement>("vaultSubmitButton");
+const resetVaultButton = byId<HTMLButtonElement>("resetVaultButton");
+const proPlanName = byId<HTMLElement>("proPlanName");
+const proPlanDetail = byId<HTMLElement>("proPlanDetail");
+const proPlanBadge = byId<HTMLElement>("proPlanBadge");
+const buyProButton = byId<HTMLButtonElement>("buyProButton");
+const licenseInput = byId<HTMLTextAreaElement>("licenseInput");
+const activateLicenseButton = byId<HTMLButtonElement>("activateLicenseButton");
+const deactivateLicenseButton = byId<HTMLButtonElement>("deactivateLicenseButton");
+const proStatus = byId<HTMLDivElement>("proStatus");
 
 interface RowState {
   suggestion: Suggestion;
@@ -97,6 +144,19 @@ let filling = false;
 let statusTimer: number | undefined;
 let activeFilter: "all" | "ready" | "attention" = "all";
 let stage: "scan" | "review" | "apply" = "scan";
+let vaultRecord: VaultRecord | null = null;
+let vaultKey: string | null = null;
+let appStarted = false;
+let onboardingBusy = false;
+let memorySessionKey: string | null = null;
+const SESSION_KEY_STORAGE = "jobAutofill.vaultKey.v1";
+const MAX_IMPORT_BYTES = 256 * 1024;
+let entitlement: Entitlement = {
+  status: "free",
+  isPro: false,
+  plan: "free",
+  message: "No Pro license is activated.",
+};
 
 function setText(element: HTMLElement, value: string): void {
   element.textContent = value;
@@ -120,6 +180,18 @@ function hideStatus(): void {
   globalStatus.hidden = true;
 }
 
+function invalidateScan(reason: string): void {
+  rows = [];
+  scannedFieldCount = 0;
+  activeFilter = "all";
+  stage = "scan";
+  setStage("scan");
+  setText(fieldCount, "0 fields");
+  setText(atsName, "Page changed");
+  renderSuggestions();
+  setHint(reason);
+}
+
 const STAGES = ["scan", "review", "apply"] as const;
 
 function setStage(next: (typeof STAGES)[number]): void {
@@ -138,6 +210,7 @@ function setStage(next: (typeof STAGES)[number]): void {
 function rowNeedsAttention(row: RowState): boolean {
   if (row.suggestion.sensitive || row.suggestion.hasValue) return true;
   if (row.suggestion.confidence !== "high") return true;
+  if (!row.suggestion.selected) return true;
   if (/ambiguous/i.test(row.suggestion.reason)) return true;
   if (
     row.status &&
@@ -154,21 +227,24 @@ function refreshReadiness(): void {
   const ready = rows.filter((row) => !rowNeedsAttention(row)).length;
   const attempted = rows.filter((row) => row.status);
   let percent = total ? Math.round((ready / total) * 100) : 0;
+  let detail = "";
   if (attempted.length) {
     const applied = attempted.filter(
       (row) => row.status?.status === "filled" || row.status?.status === "already-set",
     ).length;
     percent = Math.round((applied / attempted.length) * 100);
-    readinessCaption.textContent = `${applied} of ${attempted.length} applied`;
+    detail = `${applied} of ${attempted.length} applied`;
   } else if (total) {
-    readinessCaption.textContent = `${ready} of ${total} ready to fill`;
+    detail = `${ready} of ${total} ready to fill`;
   } else if (scannedFieldCount) {
-    readinessCaption.textContent = "No profile matches yet";
+    detail = "No profile matches yet";
   } else {
-    readinessCaption.textContent = "Scan to begin";
+    detail = "Scan to begin";
   }
   readinessRing.style.setProperty("--progress", `${percent}%`);
   readinessValue.textContent = total || attempted.length ? String(percent) : "–";
+  readinessCaption.textContent =
+    total || attempted.length ? `${percent}% · ${detail}` : detail;
 }
 
 function refreshReviewToolbar(): void {
@@ -224,25 +300,122 @@ function hasChromeStorage(): boolean {
   return typeof chrome !== "undefined" && Boolean(chrome.storage?.local);
 }
 
-async function readStoredProfile(): Promise<Profile> {
-  try {
-    if (hasChromeStorage()) {
-      const data = await chrome.storage.local.get(PROFILE_STORAGE_KEY);
-      return normalizeProfile(data[PROFILE_STORAGE_KEY]);
-    }
-    const local = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    return normalizeProfile(local ? JSON.parse(local) : undefined);
-  } catch {
-    return createEmptyProfile();
+function requireChromeStorage(): typeof chrome.storage.local {
+  if (!hasChromeStorage()) {
+    throw new Error("Chrome extension storage is not available in this context.");
+  }
+  return chrome.storage.local;
+}
+
+async function loadSessionKey(): Promise<string | null> {
+  if (chrome.storage.session?.get) {
+    const data = await chrome.storage.session.get(SESSION_KEY_STORAGE);
+    const key = data[SESSION_KEY_STORAGE];
+    if (typeof key === "string" && key.length > 0) return key;
+  }
+  return memorySessionKey;
+}
+
+async function saveSessionKey(key: string): Promise<void> {
+  memorySessionKey = key;
+  if (chrome.storage.session?.set) {
+    await chrome.storage.session.set({ [SESSION_KEY_STORAGE]: key });
   }
 }
 
-async function persistProfile(): Promise<void> {
-  profile.updatedAt = new Date().toISOString();
+async function clearSessionKey(): Promise<void> {
+  memorySessionKey = null;
+  if (chrome.storage.session?.remove) {
+    await chrome.storage.session.remove(SESSION_KEY_STORAGE);
+  }
+}
+
+async function removeLegacyPlaintextProfile(): Promise<void> {
+  try {
+    window.localStorage.removeItem(LEGACY_PROFILE_STORAGE_KEY);
+    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+  } catch {
+    // localStorage can be unavailable in hardened browser profiles.
+  }
   if (hasChromeStorage()) {
-    await chrome.storage.local.set({ [PROFILE_STORAGE_KEY]: profile });
-  } else {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    await chrome.storage.local.remove([
+      LEGACY_PROFILE_STORAGE_KEY,
+      PROFILE_STORAGE_KEY,
+    ]);
+  }
+}
+
+function readVaultRecord(): VaultRecord | null {
+  return vaultRecord;
+}
+
+async function loadVaultRecord(): Promise<VaultRecord | null> {
+  if (!hasChromeStorage()) return null;
+  const data = await chrome.storage.local.get(VAULT_STORAGE_KEY);
+  const value: unknown = data[VAULT_STORAGE_KEY];
+  return isVaultRecord(value) ? value : null;
+}
+
+async function persistProfile(): Promise<void> {
+  const currentVault = readVaultRecord();
+  if (!currentVault || !vaultKey) throw new Error("Unlock the local vault first.");
+  requireChromeStorage();
+  profile.updatedAt = new Date().toISOString();
+  vaultRecord = await resealVault(
+    profile,
+    vaultKey,
+    currentVault.salt,
+    currentVault.iterations,
+    currentVault.consentVersion,
+  );
+  await chrome.storage.local.set({ [VAULT_STORAGE_KEY]: vaultRecord });
+}
+
+function showOnboardingError(message: string): void {
+  onboardingError.textContent = message;
+  onboardingError.hidden = false;
+}
+
+function clearOnboardingError(): void {
+  onboardingError.textContent = "";
+  onboardingError.hidden = true;
+}
+
+function showOnboarding(mode: "setup" | "unlock"): void {
+  onboardingView.hidden = false;
+  appRoot.hidden = true;
+  const setup = mode === "setup";
+  vaultCreateFields.hidden = !setup;
+  vaultUnlockFields.hidden = setup;
+  resetVaultButton.hidden = setup;
+  vaultSubmitButton.textContent = setup ? "Create encrypted vault" : "Unlock local vault";
+  onboardingTitle.textContent = setup
+    ? "Your applications stay yours."
+    : "Unlock your local vault.";
+  onboardingLead.textContent = setup
+    ? "Only the form you choose to scan is compared with the profile in this encrypted vault. Your profile is never uploaded to us or to a cloud account."
+    : "Enter the passphrase you created for this browser. The passphrase is never stored or sent anywhere.";
+  onboardingError.hidden = true;
+  vaultForm.reset();
+  window.setTimeout(() => {
+    (setup ? passphraseInput : unlockPassphrase).focus();
+  }, 0);
+}
+
+function startApp(initialView: "autofill" | "profile"): void {
+  onboardingView.hidden = true;
+  appRoot.hidden = false;
+  renderProfileForm();
+  refreshProfileFootnote();
+  if (!appStarted) {
+    appStarted = true;
+    wireProfileEvents();
+    wireAppEvents();
+    wireTabGuards();
+  }
+  showView(initialView);
+  if (initialView === "autofill") {
+    void scanPage();
   }
 }
 
@@ -256,18 +429,136 @@ function refreshProfileFootnote(): void {
   );
 }
 
-function showView(view: "autofill" | "profile"): void {
-  const showProfile = view === "profile";
-  autofillView.hidden = showProfile;
-  profileView.hidden = !showProfile;
-  autofillTab.classList.toggle("is-active", !showProfile);
-  profileTab.classList.toggle("is-active", showProfile);
-  autofillTab.setAttribute("aria-selected", String(!showProfile));
-  profileTab.setAttribute("aria-selected", String(showProfile));
-  if (showProfile) {
+type ViewName = "autofill" | "profile" | "pro";
+
+function showView(view: ViewName): void {
+  const views: Array<{ name: ViewName; tab: HTMLButtonElement; panel: HTMLElement }> = [
+    { name: "autofill", tab: autofillTab, panel: autofillView },
+    { name: "profile", tab: profileTab, panel: profileView },
+    { name: "pro", tab: proTab, panel: proView },
+  ];
+  for (const entry of views) {
+    const active = entry.name === view;
+    entry.panel.hidden = !active;
+    entry.tab.classList.toggle("is-active", active);
+    entry.tab.setAttribute("aria-selected", String(active));
+    entry.tab.tabIndex = active ? 0 : -1;
+  }
+  if (view === "profile") {
     renderProfileForm();
     refreshProfileFootnote();
+  } else if (view === "pro") {
+    renderProStatus();
   }
+}
+
+function setProStatus(text: string, error = false): void {
+  proStatus.textContent = text;
+  proStatus.hidden = !text;
+  proStatus.classList.toggle("is-error", error);
+}
+
+function formatLicenseDate(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function renderProStatus(): void {
+  const active = entitlement.isPro;
+  const expired = entitlement.status === "expired";
+  proPlanName.textContent = active ? "Pro" : expired ? "Expired" : "Free";
+  proPlanBadge.textContent = active ? "PRO" : expired ? "EXPIRED" : "FREE";
+  proPlanBadge.classList.toggle("is-pro", active);
+  proPlanBadge.classList.toggle("is-expired", expired);
+  proPlanDetail.textContent = active
+    ? entitlement.expiresAt
+      ? `Active until ${formatLicenseDate(entitlement.expiresAt)} · unlimited saved answers`
+      : "Active · unlimited saved answers"
+    : expired
+      ? "Renew with a new license key."
+      : "3 saved answers included";
+  buyProButton.hidden = !CHECKOUT_URL;
+  buyProButton.textContent = active ? "Renew Pro license" : "Get Pro license";
+  deactivateLicenseButton.hidden = !active && !expired;
+}
+
+async function refreshEntitlementFromStorage(): Promise<void> {
+  if (!hasChromeStorage()) {
+    entitlement = {
+      status: "free",
+      isPro: false,
+      plan: "free",
+      message: "No Pro license is activated.",
+    };
+    return;
+  }
+  try {
+    const data = await chrome.storage.local.get(LICENSE_STORAGE_KEY);
+    const token = typeof data[LICENSE_STORAGE_KEY] === "string" ? data[LICENSE_STORAGE_KEY] : "";
+    entitlement = await verifyLicenseToken(token);
+  } catch {
+    entitlement = {
+      status: "invalid",
+      isPro: false,
+      plan: "free",
+      message: "The local license could not be read.",
+    };
+  }
+  renderProStatus();
+}
+
+async function activateLicense(): Promise<void> {
+  const token = licenseInput.value.trim();
+  if (!token) {
+    setProStatus("Paste a Pro license key first.", true);
+    return;
+  }
+  activateLicenseButton.disabled = true;
+  try {
+    const result = await verifyLicenseToken(token);
+    if (!result.isPro) {
+      setProStatus(result.message, true);
+      return;
+    }
+    await requireChromeStorage().set({ [LICENSE_STORAGE_KEY]: token });
+    entitlement = result;
+    licenseInput.value = "";
+    setProStatus(result.message);
+    renderProStatus();
+    if (!profileView.hidden) renderProfileForm();
+    if (rows.length) void scanPage();
+  } catch (error) {
+    setProStatus(
+      error instanceof Error ? error.message : "Unable to activate this license.",
+      true,
+    );
+  } finally {
+    activateLicenseButton.disabled = false;
+  }
+}
+
+async function deactivateLicense(): Promise<void> {
+  if (
+    !window.confirm(
+      "Remove the Pro license from this browser? Saved answers beyond the free limit will be ignored until a license is activated again.",
+    )
+  ) {
+    return;
+  }
+  await requireChromeStorage().remove(LICENSE_STORAGE_KEY);
+  entitlement = {
+    status: "free",
+    isPro: false,
+    plan: "free",
+    message: "Pro license removed.",
+  };
+  setProStatus("Pro license removed from this browser.");
+  renderProStatus();
+  if (!profileView.hidden) renderProfileForm();
+  if (rows.length) void scanPage();
 }
 
 function makeFieldWrapper(labelText: string, control: HTMLElement, wide = false): HTMLDivElement {
@@ -386,6 +677,46 @@ function arrayTextarea(
   return makeFieldWrapper(labelText, area, true);
 }
 
+function answerInput(
+  labelText: string,
+  id: string,
+  ruleId: string,
+  key: "question" | "keywords" | "enabled",
+  value: string,
+  options: {
+    wide?: boolean;
+    placeholder?: string;
+    type?: string;
+    checked?: boolean;
+  } = {},
+): HTMLDivElement {
+  const input = document.createElement("input");
+  input.id = id;
+  input.type = options.type ?? "text";
+  input.value = value;
+  input.dataset.answer = ruleId;
+  input.dataset.key = key;
+  if (options.placeholder) input.placeholder = options.placeholder;
+  if (input.type === "checkbox") input.checked = options.checked ?? false;
+  return makeFieldWrapper(labelText, input, options.wide);
+}
+
+function answerTextarea(
+  labelText: string,
+  id: string,
+  ruleId: string,
+  value: string,
+): HTMLDivElement {
+  const area = document.createElement("textarea");
+  area.id = id;
+  area.rows = 3;
+  area.value = value;
+  area.dataset.answer = ruleId;
+  area.dataset.key = "answer";
+  area.placeholder = "The answer to place on the page";
+  return makeFieldWrapper(labelText, area, true);
+}
+
 function makeSection(title: string, help = "", progress = ""): {
   section: HTMLElement;
   grid: HTMLDivElement;
@@ -436,6 +767,7 @@ function makeEntryCard(title: string, removeAction: string, index: number): {
   remove.dataset.action = removeAction;
   remove.dataset.index = String(index);
   remove.textContent = "Remove";
+  remove.setAttribute("aria-label", `Remove ${title}`);
   head.append(heading, remove);
   card.append(head);
   const grid = document.createElement("div");
@@ -485,6 +817,75 @@ function renderContactSection(): HTMLElement {
         placeholder: field.placeholder,
       }),
     );
+  }
+  return section;
+}
+
+function renderAnswerSection(): HTMLElement {
+  const activeCount = profile.answers.filter((rule) => rule.enabled).length;
+  const progress = entitlement.isPro
+    ? `${profile.answers.length} saved · Pro`
+    : `${Math.min(profile.answers.length, FREE_ANSWER_RULE_LIMIT)}/${FREE_ANSWER_RULE_LIMIT} free · ${activeCount} active`;
+  const { section, body } = makeSection(
+    "Saved answers",
+    "Add answers to recurring screening questions. The question and keywords are matched only in this browser. Protected legal, EEO, consent and signature fields are never matched.",
+    progress,
+  );
+  profile.answers.forEach((rule, index) => {
+    const { card, grid } = makeEntryCard(
+      `Saved answer ${index + 1}`,
+      "remove-answer",
+      index,
+    );
+    grid.append(
+      answerInput(
+        "Question on the application",
+        `answer-${index}-question`,
+        rule.id,
+        "question",
+        rule.question,
+        { wide: true, placeholder: "e.g. How did you hear about us?" },
+      ),
+      answerInput(
+        "Extra keywords (optional, comma-separated)",
+        `answer-${index}-keywords`,
+        rule.id,
+        "keywords",
+        rule.keywords,
+        { wide: true, placeholder: "e.g. referral source, hear about this role" },
+      ),
+      answerTextarea("Answer", `answer-${index}-answer`, rule.id, rule.answer),
+      answerInput(
+        "Use this answer in suggestions",
+        `answer-${index}-enabled`,
+        rule.id,
+        "enabled",
+        "",
+        { type: "checkbox", checked: rule.enabled, wide: true },
+      ),
+    );
+    body.append(card);
+  });
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "add-button";
+  add.dataset.action = "add-answer";
+  const atFreeLimit =
+    !entitlement.isPro && profile.answers.length >= FREE_ANSWER_RULE_LIMIT;
+  if (atFreeLimit) {
+    add.disabled = true;
+    add.textContent = "Free limit reached";
+    add.title = "Activate Pro to add unlimited saved answers.";
+    body.append(add);
+    const upgrade = document.createElement("button");
+    upgrade.type = "button";
+    upgrade.className = "add-button";
+    upgrade.dataset.action = "open-pro";
+    upgrade.textContent = "Compare Pro";
+    body.append(upgrade);
+  } else {
+    add.textContent = "Add saved answer";
+    body.append(add);
   }
   return section;
 }
@@ -677,29 +1078,18 @@ function renderProfileForm(): void {
   );
   profileFields.append(authorization.section);
 
-  const selfId = makeSection(
-    "Voluntary self-identification",
-    "Optional. Enter the exact wording you want used; leave a field blank to leave it manual.",
-    `${Object.values(profile.selfIdentification).filter(Boolean).length}/5 answered`,
+  const excluded = document.createElement("div");
+  excluded.className = "notice";
+  const excludedTitle = document.createElement("strong");
+  excludedTitle.textContent = "Voluntary self-identification stays manual. ";
+  excluded.append(
+    excludedTitle,
+    document.createTextNode(
+      "This extension does not store or suggest gender, race, veteran, disability or LGBTQ+ answers.",
+    ),
   );
-  const selfIdFields: Array<{ key: keyof Profile["selfIdentification"]; label: string }> = [
-    { key: "gender", label: "Gender" },
-    { key: "ethnicity", label: "Ethnicity / race" },
-    { key: "veteran", label: "Veteran status" },
-    { key: "disability", label: "Disability status" },
-    { key: "lgbtq", label: "LGBTQ+" },
-  ];
-  for (const field of selfIdFields) {
-    selfId.grid.append(
-      pathInput(
-        field.label,
-        `selfIdentification.${field.key}`,
-        profile.selfIdentification[field.key],
-        { placeholder: "Exact answer or leave blank" },
-      ),
-    );
-  }
-  profileFields.append(selfId.section);
+  profileFields.append(excluded);
+  profileFields.append(renderAnswerSection());
   profileFields.append(renderWorkSection());
   profileFields.append(renderEducationSection());
 
@@ -719,6 +1109,19 @@ function renderProfileForm(): void {
 function updateProfileFromControl(
   control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
 ): void {
+  const answerId = control.dataset.answer;
+  if (answerId) {
+    const rule = profile.answers.find((item) => item.id === answerId);
+    const key = control.dataset.key;
+    if (!rule || !key) return;
+    if (key === "enabled" && control instanceof HTMLInputElement) {
+      rule.enabled = control.checked;
+    } else if (key === "question" || key === "keywords" || key === "answer") {
+      rule[key] = control.value;
+    }
+    return;
+  }
+
   const group = control.dataset.array;
   if (group === "work" || group === "education") {
     const index = Number(control.dataset.index);
@@ -803,6 +1206,21 @@ function handleProfileAction(event: Event): void {
     renderProfileForm();
     return;
   }
+  if (action === "add-answer") {
+    if (!entitlement.isPro && profile.answers.length >= FREE_ANSWER_RULE_LIMIT) return;
+    profile.answers.push(emptyAnswerRule());
+    renderProfileForm();
+    return;
+  }
+  if (action === "remove-answer" && Number.isInteger(index)) {
+    profile.answers.splice(index, 1);
+    renderProfileForm();
+    return;
+  }
+  if (action === "open-pro") {
+    showView("pro");
+    return;
+  }
   if (action === "remove-work" && Number.isInteger(index)) {
     profile.work.splice(index, 1);
     renderProfileForm();
@@ -830,16 +1248,29 @@ async function saveProfile(message: string): Promise<void> {
 
 function downloadProfile(): void {
   syncProfileFromForm();
-  const blob = new Blob([JSON.stringify(profile, null, 2)], {
+  if (
+    !window.confirm(
+      "Export a plaintext backup? Work-authorization answers are omitted. Anyone who can open the file can read the remaining profile data.",
+    )
+  ) {
+    return;
+  }
+  const exportProfile: Profile = {
+    ...profile,
+    workAuthorization: { authorized: "", requiresSponsorship: "" },
+  };
+  const blob = new Blob([JSON.stringify(exportProfile, null, 2)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "job-autofill-profile.json";
+  anchor.download = "applylore-profile-export.json";
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setProfileMessage("Profile JSON exported.");
+  setProfileMessage(
+    "Plaintext profile exported without work-authorization answers. Store it securely.",
+  );
 }
 
 function setHint(text: string): void {
@@ -910,6 +1341,8 @@ function reasonText(row: RowState): string {
 }
 
 function renderSuggestions(): void {
+  const focusId =
+    document.activeElement instanceof HTMLElement ? document.activeElement.id : "";
   suggestionsHost.replaceChildren();
   if (!rows.length) {
     refreshAutofillControls();
@@ -1035,6 +1468,12 @@ function renderSuggestions(): void {
     suggestionsHost.append(card);
   }
   refreshAutofillControls();
+  if (focusId) {
+    const target = document.getElementById(focusId);
+    if (target instanceof HTMLElement && document.activeElement !== target) {
+      target.focus({ preventScroll: true });
+    }
+  }
 }
 
 function makeTag(text: string, className = ""): HTMLSpanElement {
@@ -1044,9 +1483,11 @@ function makeTag(text: string, className = ""): HTMLSpanElement {
   return tag;
 }
 
-async function sendToContent<T extends ContentResponse>(message: ContentRequest): Promise<T> {
-  if (activeTabId == null) throw new Error("No active tab is available.");
-  return (await chrome.tabs.sendMessage(activeTabId, message)) as T;
+async function sendToContent<T extends ContentResponse>(
+  tabId: number,
+  message: ContentRequest,
+): Promise<T> {
+  return (await chrome.tabs.sendMessage(tabId, message)) as T;
 }
 
 async function scanPage(): Promise<void> {
@@ -1054,7 +1495,10 @@ async function scanPage(): Promise<void> {
   scanButton.disabled = true;
   scanButton.textContent = "Scanning...";
   try {
-    const response = await sendToContent<ContentResponse>({ type: "SCAN_FIELDS" });
+    const tabId = await currentActiveTabId();
+    if (tabId == null) throw new Error("No active browser tab is available.");
+    activeTabId = tabId;
+    const response = await sendToContent<ContentResponse>(tabId, { type: "SCAN_FIELDS" });
     if (!response.ok) throw new Error(response.error);
     if (!("fields" in response)) throw new Error("Unexpected scan response.");
 
@@ -1062,7 +1506,11 @@ async function scanPage(): Promise<void> {
     setText(fieldCount, `${scannedFieldCount} field${scannedFieldCount === 1 ? "" : "s"}`);
     setText(atsName, response.ats);
     const fieldByRef = new Map(response.fields.map((field) => [field.ref, field]));
-    rows = matchFields(profile, response.fields).flatMap((suggestion) => {
+    rows = matchFields(profile, response.fields, {
+      customAnswerLimit: entitlement.isPro
+        ? Number.POSITIVE_INFINITY
+        : FREE_ANSWER_RULE_LIMIT,
+    }).flatMap((suggestion) => {
       const field = fieldByRef.get(suggestion.ref);
       if (!field) return [];
       return [{
@@ -1126,10 +1574,16 @@ async function fillSelected(): Promise<void> {
     return;
   }
   const chosen = selected;
+  const tabId = await currentActiveTabId();
+  if (tabId == null || tabId !== activeTabId) {
+    invalidateScan("The active tab changed. Scan the current application page again before filling.");
+    showStatus("The active tab changed. Scan again before filling.", "error");
+    return;
+  }
   filling = true;
   refreshAutofillControls();
   try {
-    const response = await sendToContent<ContentResponse>({
+    const response = await sendToContent<ContentResponse>(tabId, {
       type: "FILL_FIELDS",
       items: chosen.map((row) => ({ ref: row.suggestion.ref, value: row.value.trim() })),
     });
@@ -1181,16 +1635,35 @@ async function fillSelected(): Promise<void> {
   }
 }
 
-async function resolveActiveTab(): Promise<void> {
-  const forced = new URLSearchParams(window.location.search).get("tab");
-  if (forced && Number.isFinite(Number(forced))) {
-    activeTabId = Number(forced);
-    return;
+async function currentActiveTabId(): Promise<number | null> {
+  if (TEST_HOOKS_ENABLED) {
+    const forced = forcedTestTabId();
+    if (forced !== null) return forced;
   }
   if (typeof chrome !== "undefined" && chrome.tabs?.query) {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    activeTabId = tab?.id ?? null;
+    return tab?.id ?? null;
   }
+  return null;
+}
+
+function wireTabGuards(): void {
+  if (TEST_HOOKS_ENABLED) return;
+  chrome.tabs?.onActivated?.addListener(({ tabId }) => {
+    activeTabId = tabId;
+    invalidateScan("The active tab changed. Scan the new application page when you are ready.");
+  });
+  chrome.tabs?.onUpdated?.addListener((tabId, changeInfo) => {
+    if (tabId !== activeTabId) return;
+    if (changeInfo.url || changeInfo.status === "loading") {
+      invalidateScan("The page navigated. Scan it again before filling.");
+    }
+  });
+  chrome.tabs?.onRemoved?.addListener((tabId) => {
+    if (tabId !== activeTabId) return;
+    activeTabId = null;
+    invalidateScan("The application tab was closed.");
+  });
 }
 
 function wireProfileEvents(): void {
@@ -1227,7 +1700,33 @@ function wireProfileEvents(): void {
     if (!file) return;
     void (async () => {
       try {
+        if (file.size > MAX_IMPORT_BYTES) {
+          throw new Error("That profile file is larger than 256 KB.");
+        }
+        if (file.type && !file.type.toLowerCase().includes("json")) {
+          throw new Error("Choose a JSON profile file.");
+        }
+        if (!file.name.toLowerCase().endsWith(".json") && !file.type.toLowerCase().includes("json")) {
+          throw new Error("Choose a .json profile file.");
+        }
         const raw: unknown = JSON.parse(await file.text());
+        if (
+          !raw ||
+          typeof raw !== "object" ||
+          Array.isArray(raw) ||
+          (raw as { schemaVersion?: unknown }).schemaVersion !== 2
+        ) {
+          throw new Error(
+            "This is not a compatible version 2 profile export. No data was changed.",
+          );
+        }
+        if (
+          !window.confirm(
+            "Replace the profile currently stored in your encrypted vault with this imported file?",
+          )
+        ) {
+          return;
+        }
         profile = normalizeProfile(raw);
         renderProfileForm();
         await saveProfile("Profile imported and saved locally.");
@@ -1241,14 +1740,34 @@ function wireProfileEvents(): void {
   });
 }
 
-async function init(): Promise<void> {
-  profile = await readStoredProfile();
-  renderProfileForm();
-  refreshProfileFootnote();
-  wireProfileEvents();
-
+function wireAppEvents(): void {
   autofillTab.addEventListener("click", () => showView("autofill"));
   profileTab.addEventListener("click", () => showView("profile"));
+  proTab.addEventListener("click", () => showView("pro"));
+  buyProButton.addEventListener("click", () => {
+    if (!CHECKOUT_URL) return;
+    window.open(CHECKOUT_URL, "_blank", "noopener,noreferrer");
+  });
+  activateLicenseButton.addEventListener("click", () => void activateLicense());
+  deactivateLicenseButton.addEventListener("click", () => void deactivateLicense());
+  const tablist = autofillTab.parentElement;
+  tablist?.addEventListener("keydown", (event) => {
+    if (!(event instanceof KeyboardEvent)) return;
+    const tabs = [autofillTab, profileTab, proTab];
+    const current = tabs.findIndex((tab) => tab === document.activeElement);
+    if (current < 0) return;
+    let next = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (current + 1) % tabs.length;
+    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (current - 1 + tabs.length) % tabs.length;
+    }
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = tabs.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    tabs[next]?.focus();
+    tabs[next]?.click();
+  });
   scanButton.addEventListener("click", () => {
     scanButton.dataset.manual = "true";
     void scanPage();
@@ -1282,13 +1801,138 @@ async function init(): Promise<void> {
       void fillSelected();
     }
   });
+}
 
-  await resolveActiveTab();
-  await scanPage();
-  delete scanButton.dataset.manual;
+function wireOnboardingEvents(): void {
+  vaultForm.addEventListener("submit", (event) => {
+    void submitVault(event);
+  });
+  resetVaultButton.addEventListener("click", () => {
+    void resetLocalVault();
+  });
+}
+
+async function submitVault(event: Event): Promise<void> {
+  event.preventDefault();
+  if (onboardingBusy) return;
+  clearOnboardingError();
+  const setup = !vaultCreateFields.hidden;
+
+  if (setup) {
+    if (passphraseInput.value.length < MIN_PASSPHRASE_LENGTH) {
+      showOnboardingError(
+        `Use at least ${MIN_PASSPHRASE_LENGTH} characters for your vault passphrase.`,
+      );
+      return;
+    }
+    if (passphraseInput.value !== passphraseConfirm.value) {
+      showOnboardingError("The passphrase confirmation does not match.");
+      return;
+    }
+    if (!consentCheckbox.checked) {
+      showOnboardingError(
+        "Please confirm the local-processing notice before creating the vault.",
+      );
+      return;
+    }
+  } else if (!vaultRecord) {
+    showOnboardingError("The local vault is unavailable. Reset it to start again.");
+    return;
+  } else if (!unlockPassphrase.value) {
+    showOnboardingError("Enter your vault passphrase.");
+    return;
+  }
+
+  onboardingBusy = true;
+  vaultSubmitButton.disabled = true;
+  try {
+    if (setup) {
+      const sealed = await createVault(createEmptyProfile(), passphraseInput.value);
+      await requireChromeStorage().set({ [VAULT_STORAGE_KEY]: sealed.record });
+      vaultRecord = sealed.record;
+      vaultKey = sealed.key;
+      await saveSessionKey(sealed.key);
+      await removeLegacyPlaintextProfile();
+      profile = createEmptyProfile();
+      passphraseInput.value = "";
+      passphraseConfirm.value = "";
+      consentCheckbox.checked = false;
+      startApp("profile");
+    } else {
+      const currentVault = vaultRecord;
+      if (!currentVault) throw new Error("The local vault is unavailable.");
+      const opened = await unlockVault(currentVault, unlockPassphrase.value);
+      profile = opened.profile;
+      vaultKey = opened.key;
+      await saveSessionKey(opened.key);
+      unlockPassphrase.value = "";
+      startApp("autofill");
+    }
+  } catch (error) {
+    showOnboardingError(
+      error instanceof Error ? error.message : "Unable to open the local vault.",
+    );
+  } finally {
+    onboardingBusy = false;
+    vaultSubmitButton.disabled = false;
+  }
+}
+
+async function resetLocalVault(): Promise<void> {
+  if (
+    !window.confirm(
+      "Reset the encrypted local vault? Your profile and passphrase will be permanently removed from this browser.",
+    )
+  ) {
+    return;
+  }
+  onboardingBusy = true;
+  vaultSubmitButton.disabled = true;
+  try {
+    await requireChromeStorage().remove(VAULT_STORAGE_KEY);
+    await removeLegacyPlaintextProfile();
+    await clearSessionKey();
+    vaultRecord = null;
+    vaultKey = null;
+    profile = createEmptyProfile();
+    showOnboarding("setup");
+  } catch (error) {
+    showOnboardingError(
+      error instanceof Error ? error.message : "Unable to reset the local vault.",
+    );
+  } finally {
+    onboardingBusy = false;
+    vaultSubmitButton.disabled = false;
+  }
+}
+
+async function init(): Promise<void> {
+  wireOnboardingEvents();
+  await removeLegacyPlaintextProfile();
+  await refreshEntitlementFromStorage();
+  const record = await loadVaultRecord();
+  if (!record) {
+    showOnboarding("setup");
+    return;
+  }
+  vaultRecord = record;
+  const storedKey = await loadSessionKey();
+  if (storedKey) {
+    try {
+      profile = await openVault(record, storedKey);
+      vaultKey = storedKey;
+      startApp("autofill");
+      return;
+    } catch {
+      await clearSessionKey();
+    }
+  }
+  showOnboarding("unlock");
 }
 
 void init().catch((error: unknown) => {
-  showStatus(error instanceof Error ? error.message : "Unable to start Job Autofill.", "error");
-  setHint("Reload the side panel or reopen this page.");
+  showOnboarding("setup");
+  showOnboardingError(
+    error instanceof Error ? error.message : "Unable to open the encrypted local vault.",
+  );
 });
