@@ -7,8 +7,21 @@ import zlib from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const releaseConfig = JSON.parse(
+  fs.readFileSync(path.join(root, "config", "release.json"), "utf8"),
+);
 const dist = path.join(root, "dist");
 const outDir = path.join(root, "release");
+
+if (releaseConfig.version !== pkg.version) {
+  throw new Error(
+    `config/release.json version ${releaseConfig.version} does not match package.json ${pkg.version}`,
+  );
+}
+const pinnedEpoch = Number(releaseConfig.sourceDateEpoch);
+if (!Number.isSafeInteger(pinnedEpoch) || pinnedEpoch <= 0) {
+  throw new Error("config/release.json must contain a positive integer sourceDateEpoch");
+}
 
 const build = spawnSync(process.execPath, [path.join(root, "scripts", "build.mjs")], {
   env: { ...process.env, AUTOFILL_TEST_HOOKS: "0", APPLYLORE_SAMPLE_COMMERCE: "0" },
@@ -69,7 +82,7 @@ const sourceDateEpoch = Number(process.env.SOURCE_DATE_EPOCH);
 const timestamp = new Date(
   Number.isFinite(sourceDateEpoch) && sourceDateEpoch > 0
     ? sourceDateEpoch * 1000
-    : Date.now(),
+    : pinnedEpoch * 1000,
 );
 const { time, day } = dosDateTime(timestamp);
 

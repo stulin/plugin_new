@@ -517,7 +517,9 @@ All links were accessed 29 December 2026.
 - [x] Publish the live-commerce 1.1.0 candidate at
       https://github.com/stulin/plugin_new/releases/tag/v1.1.0 with ZIP SHA-256
       `2066b7ba...d4ed4ad4`. The uploaded ZIP was downloaded and its SHA-256
-      matched.
+      matched. A later clean rebuild with `config/release.json`'s pinned
+      timestamp reproduced the same hash; the ZIP contents also matched the
+      uploaded asset.
 - [ ] Obtain owner/counsel sign-off for brand, terms, privacy policy, EU/UK
       representatives, tax and merchant structure before paid launch.
 - [ ] Keep buyer order mapping and license issuance outside the extension.

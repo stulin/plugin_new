@@ -170,4 +170,16 @@ describe("originality and provenance guard", () => {
     });
     expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
   });
+
+  it("pins the release ZIP timestamp to the package version", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as {
+      version: string;
+    };
+    const release = JSON.parse(
+      fs.readFileSync(path.join(root, "config", "release.json"), "utf8"),
+    ) as { version?: unknown; sourceDateEpoch?: unknown };
+    expect(release.version).toBe(pkg.version);
+    expect(Number.isSafeInteger(release.sourceDateEpoch)).toBe(true);
+    expect(Number(release.sourceDateEpoch)).toBeGreaterThan(0);
+  });
 });

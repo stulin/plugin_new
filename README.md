@@ -120,7 +120,9 @@ pnpm release
   fixture. It also captures store-source screenshots.
 - `pnpm test:all`: typecheck + unit tests + fulfilment bundle + E2E.
 - `pnpm release`: clean production build (no test hooks), release checks and a
-  store ZIP under `release/` with a SHA-256 file and manifest.
+  store ZIP under `release/` with a SHA-256 file and manifest. The ZIP source
+  timestamp is pinned in `config/release.json`; rebuilding the same version
+  produces the same bytes and hash.
 - `pnpm release:live`: the final live-commerce build using
   `config/commerce.live.json`; embeds the checkout page URL and private support
   email and verifies that both reached the bundle.
@@ -154,6 +156,10 @@ separate page (`https://stulin.github.io/plugin_new/checkout.html`), which loads
 Paddle.js. The checkout page is not part of the Chrome extension package. See
 [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md) for Paddle/MoR notes,
 the price/license configuration and the offline license issuer.
+
+The v1.1.0 release timestamp is pinned in `config/release.json`, matching the
+published ZIP's `2066b7ba…d4ed4ad4` SHA-256. Update that version/epoch pair when
+cutting a new extension release so `pnpm release:live` remains reproducible.
 
 For UI/development testing without a merchant account, use:
 
