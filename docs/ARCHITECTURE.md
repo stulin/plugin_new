@@ -137,6 +137,18 @@ it is not a runtime network call. `APPLYLORE_SUPPORT_EMAIL` optionally adds a
 the release checker rejects those strings and the production builder rejects
 sample commerce settings outside the test mode.
 
+## Storefront and checkout
+
+`docs/checkout.html` and `docs/checkout.js` are hosted by GitHub Pages, outside
+the extension package. The page loads Paddle.js from Paddle's official CDN,
+initializes it with the public live client-side token, and opens an overlay
+checkout for the public live price ID. The extension only opens this page in a
+new tab with `noopener,noreferrer`; it does not bundle Paddle.js or make a
+network request. `docs/thanks.html`, `docs/refund.html` and the policy pages
+support the post-purchase and Paddle-verification flow. `config/commerce.live.json`
+contains the public checkout URL and support email used by `pnpm release:live`;
+the live client-side token and price ID live in the public checkout script.
+
 ## Extension points
 
 1. Broaden accessible combobox coverage with first-party observations of

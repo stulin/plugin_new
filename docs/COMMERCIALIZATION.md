@@ -36,7 +36,7 @@ exactly as charged.
 Use a merchant of record (MoR) for the first international sales so that the
 provider can handle sales tax/VAT, card data, invoices, chargebacks and refunds.
 
-- **Paddle** is the preferred candidate on the current review: 5% + $0.50 per
+- **Paddle.com Market Ltd is the selected merchant of record**: 5% + $0.50 per
   checkout, merchant-of-record treatment, and support for software vendors in
   many countries. Business identity and approval are required.
 - **Gumroad** is a simpler fallback but generally charges 10% + $0.50 directly
@@ -66,14 +66,51 @@ $env:APPLYLORE_SUPPORT_EMAIL = "support@your-domain.example"
 pnpm release
 ```
 
-Use the checkout URL that Paddle (or the chosen MoR) gives you for the ApplyLore
-Pro product. The URL is embedded in the extension at build time; the extension
-does not call the checkout API or load third-party checkout scripts. Clicking
-the button opens the external page with `noopener,noreferrer`.
+The extension opens our own Paddle.js checkout page. The URL is embedded at
+build time; the extension does not load third-party checkout scripts. Clicking
+the button opens the external page with `noopener,noreferrer`, and that page
+initializes Paddle.js with the live client-side token and opens Checkout for
+the configured price ID.
 
 If the variables are empty, the build succeeds for development and the Buy
 button/support line are hidden. That build is not a monetised store candidate.
 Do not submit it as one.
+
+## Current live configuration
+
+- Merchant of record: **Paddle.com Market Ltd**
+- Product: `ApplyLore Pro`
+- Price: **USD 29.00**, one-time, 12-month license, no auto-renewal
+- Live Price ID: `pri_01mbam5xqh26hjyzeje8d2k5af`
+- Checkout page: `https://stulin.github.io/plugin_new/checkout.html`
+- Success page: `https://stulin.github.io/plugin_new/thanks.html`
+- Support / privacy mailbox: `5linruihao@gmail.com`
+- Extension build config: `config/commerce.live.json`
+- Paddle.js page source: `docs/checkout.html` + `docs/checkout.js`
+
+Build and verify the final live package with:
+
+```bash
+pnpm release:live
+```
+
+This command reads `config/commerce.live.json`, injects the checkout URL and
+support email into the extension, runs the release checks and verifies that both
+values reached the built bundle. It does not use the sample values.
+
+The checkout page itself needs Paddle to approve the domain and a matching
+default payment link. The owner must add the site under **Paddle → My account →
+Settings → Website approval** and set **Checkout → Checkout settings → Default
+payment link** to the checkout page once the domain is approved.
+
+### License fulfilment at launch
+
+Paddle does not generate ApplyLore's offline license keys. For the first launch,
+the seller must monitor Paddle transactions, issue the signed token with
+`scripts/issue-license.mjs`, and email it to the address used at checkout,
+normally within one business day. The checkout success page states this delivery
+target. Before scaling, implement a `transaction.completed` webhook/email
+fulfilment service and update the privacy/processor documentation.
 
 ## Development and test samples
 
@@ -101,10 +138,8 @@ commerce values unless the sample mode is explicitly active, and
 production path and rebuilds clean. Never submit a `build:sample` directory or
 ZIP.
 
-Before creating the paid final package, replace both samples with the real
-Paddle/MoR checkout URL and a real private support mailbox, then rebuild and
-update the public policy/terms contact text if it still points only to GitHub
-Issues.
+The live release uses the values in `config/commerce.live.json`, not these
+samples. The sample build remains useful for local UI tests only.
 
 ## Issuing offline license keys
 

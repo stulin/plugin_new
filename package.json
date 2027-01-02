@@ -15,7 +15,8 @@
     "test:e2e": "node scripts/e2e-extension.mjs",
     "test:all": "tsc --noEmit && vitest run && node scripts/e2e-extension.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
-    "release": "node scripts/package-release.mjs"
+    "release": "node scripts/package-release.mjs",
+    "release:live": "node scripts/release-live.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.2.9",

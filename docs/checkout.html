@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ApplyLore Pro checkout</title>
+    <meta
+      name="description"
+      content="Buy an ApplyLore Pro 12-month license: unlimited saved answers and offline activation. Secure checkout by Paddle."
+    />
+    <link rel="icon" href="assets/icon128.png" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a class="brand" href="./">
+          <img src="assets/icon128.png" alt="" width="42" height="42" />
+          <span>ApplyLore</span>
+        </a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="./">Home</a>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Sale Terms</a>
+          <a href="refund.html">Refund Policy</a>
+          <a href="mailto:5linruihao@gmail.com">Support</a>
+        </nav>
+      </header>
+
+      <main class="checkout-page">
+        <section class="checkout-panel">
+          <div class="checkout-copy">
+            <p class="eyebrow">ApplyLore Pro</p>
+            <h1>Unlimited saved answers.<br />Still local.</h1>
+            <p class="hero-lead">
+              Remove the three-answer limit in ApplyLore. Keep the same encrypted local vault,
+              review-first filling and no-account workflow.
+            </p>
+            <div class="price-row">
+              <span class="price">$29</span>
+              <span>
+                USD · 12-month license<br />
+                one-time payment · no auto-renewal
+              </span>
+            </div>
+            <ul class="check-list">
+              <li>Unlimited saved answers for recurring screening questions</li>
+              <li>Offline license activation with a signed key</li>
+              <li>No account, no cloud sync and no automatic submission</li>
+            </ul>
+            <button id="openCheckout" class="button primary" type="button" disabled>
+              Open secure checkout
+            </button>
+            <p id="checkoutStatus" class="checkout-status" role="status" aria-live="polite">
+              Loading secure checkout...
+            </p>
+            <p class="checkout-note">
+              Checkout is provided by <strong>Paddle.com Market Ltd</strong> (“Paddle”), the merchant
+              of record and seller of record for the transaction. Google is not the seller.
+              Paddle's
+              <a href="https://www.paddle.com/legal/privacy">Privacy Notice</a> and
+              <a href="https://www.paddle.com/legal/terms">Terms</a> apply to the payment.
+              ApplyLore never receives or stores your full card details.
+            </p>
+            <p class="checkout-note">
+              After payment, your signed Pro license key will be delivered to the email address used
+              at checkout, normally within one business day. Need help?
+              <a href="mailto:5linruihao@gmail.com">5linruihao@gmail.com</a>.
+            </p>
+          </div>
+          <aside class="checkout-aside">
+            <img class="checkout-icon" src="assets/icon128.png" alt="" width="96" height="96" />
+            <h2>Your private review studio</h2>
+            <p>
+              ApplyLore fills only the fields you approve. Your profile, saved answers and license
+              stay under your control.
+            </p>
+            <ul class="check-list">
+              <li>Encrypted local vault</li>
+              <li>Review suggestions before filling</li>
+              <li>No Continue, Submit or CAPTCHA bypass</li>
+              <li>No developer server or analytics</li>
+            </ul>
+            <p class="footnote">
+              The free plan remains free. Support terms and the 30-day refund policy are published
+              on this site.
+            </p>
+          </aside>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>ApplyLore · Independent local-first software.</span>
+        <nav aria-label="Legal and support">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Sale Terms</a>
+          <a href="refund.html">Refund Policy</a>
+          <a href="mailto:5linruihao@gmail.com">Support email</a>
+          <a href="https://github.com/stulin/plugin_new">Source</a>
+        </nav>
+      </footer>
+    </div>
+    <script src="https://cdn.paddle.com/paddle/v2/paddle.js" defer></script>
+    <script src="checkout.js" defer></script>
+  </body>
+</html>

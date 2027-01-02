@@ -40,8 +40,9 @@ live observations are available.
 ## Phase 4 — commercial and distribution layer
 
 - offline Pro key issuance tooling and activation UI (implemented)
-- pricing, MoR checkout and listing packet (prepared; account setup is an owner
-  action)
+- Paddle MoR checkout page, $29/12-month price, refund policy, support mailbox
+  and listing packet (implemented; Paddle account/domain approval and
+  automated licence fulfilment remain owner operations)
 - local interaction metrics without telemetry (optional, privacy review needed)
 - coach/university seat packs or regional rule packs after demand validation
 - payment-provider fulfilment automation with updated privacy/processor terms

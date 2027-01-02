@@ -15,7 +15,7 @@ manifest name and the build from `pnpm release`; do not edit the uploaded ZIP.
 
 **Language:** English (United States)
 
-**Pricing:** Free core, optional paid Pro license.
+**Pricing:** Free core; optional ApplyLore Pro 12-month license for USD 29.00, one-time, no auto-renewal.
 
 **Homepage URL:** `https://stulin.github.io/plugin_new/`
 
@@ -60,10 +60,12 @@ HOW IT WORKS
 FREE AND PRO
 
 The encrypted vault, review-first autofill and up to three saved answers are
-free. An optional Pro license unlocks unlimited saved answers. Pro is sold
-separately through our checkout, which is operated by a third-party merchant of
-record. Google is not the seller. The price, currency, license term and taxes
-are shown at checkout. Pro licenses do not renew automatically.
+free. ApplyLore Pro is USD 29 for a 12-month license and unlocks unlimited saved
+answers. Pro is sold separately through our checkout at
+https://stulin.github.io/plugin_new/checkout.html, which is operated by
+Paddle.com Market Ltd, the merchant of record. Google is not the seller. The
+price, currency, applicable taxes and license term are shown at checkout. Pro
+licenses do not renew automatically.
 
 PRIVACY
 
@@ -89,8 +91,9 @@ employer.
 SUPPORT
 
 Support and issue reporting are available at
-https://github.com/stulin/plugin_new/issues. Do not post personal application
-data, your vault passphrase or your license key in a public issue.
+https://github.com/stulin/plugin_new/issues or by email at
+5linruihao@gmail.com. Do not post personal application data, your vault
+passphrase or your license key in a public issue.
 
 ## Graphic assets
 
@@ -144,8 +147,10 @@ United States, Canada, Australia and New Zealand while that review is completed.
 - [ ] Paste the description, summary, URLs, category and screenshots above.
 - [ ] Choose distribution countries and complete the trader/merchant
       declarations.
-- [ ] Confirm the Pro checkout URL was set at build time if Pro is offered at
-      launch (`APPLYLORE_CHECKOUT_URL`).
+- [x] Configure the live Paddle price, client-side token, Paddle.js checkout
+      page, support email and live release build (`pnpm release:live`).
+- [ ] Complete Paddle account verification and approve `stulin.github.io` under
+      Website approval; set the default payment link.
 - [ ] Review and accept the final brand/trademark, privacy and sale-term
       sign-off in `docs/legal/COMPLIANCE_REVIEW.md`.
 - [ ] Submit for review and monitor the developer email.

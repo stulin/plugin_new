@@ -14,8 +14,8 @@ Copilot or any other job-autofill extension.
 ## Status
 
 - Development branch: `20261229`
-- Version: `1.1.0` (development candidate; final monetised ZIP awaits the real
-  merchant checkout URL and private support mailbox)
+- Version: `1.1.0` (store candidate with the live Paddle checkout page and
+  private support email integrated)
 - License: MIT (see [`LICENSE`](LICENSE))
 - Previous public candidate: [ApplyLore v1.0.0](https://github.com/stulin/plugin_new/releases/tag/v1.0.0)
 - Store packet: [`store/listing.md`](store/listing.md)
@@ -114,6 +114,9 @@ pnpm release
 - `pnpm test:all`: typecheck + unit tests + E2E.
 - `pnpm release`: clean production build (no test hooks), release checks and a
   store ZIP under `release/` with a SHA-256 file and manifest.
+- `pnpm release:live`: the final live-commerce build using
+  `config/commerce.live.json`; embeds the checkout page URL and private support
+  email and verifies that both reached the bundle.
 - `pnpm verify:dist`: checks the built runtime file set, manifest, permissions
   and absence of remote/network code. Run it after `pnpm build`.
 
@@ -127,16 +130,19 @@ To try the extension manually:
 
 ### Monetised build
 
-The Buy Pro button is hidden unless the build receives an https checkout URL:
+The live checkout settings are stored in `config/commerce.live.json`. The live
+Paddle client-side token and price ID are in `docs/checkout.js`; both are
+frontend identifiers designed to be public. The final release is:
 
-```powershell
-$env:APPLYLORE_CHECKOUT_URL = "https://your-merchant-checkout-url.example/pro"
-pnpm release
+```bash
+pnpm release:live
 ```
 
 The extension never loads third-party checkout scripts; it opens the URL in a
-separate page. See [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md) for
-Paddle/MoR notes, the recommended pricing test and the offline license issuer.
+separate page (`https://stulin.github.io/plugin_new/checkout.html`), which loads
+Paddle.js. The checkout page is not part of the Chrome extension package. See
+[`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md) for Paddle/MoR notes,
+the price/license configuration and the offline license issuer.
 
 For UI/development testing without a merchant account, use:
 
@@ -146,8 +152,8 @@ pnpm build:sample
 
 This injects the reserved test values `https://checkout.example.com/applylore-pro`
 and `support@example.com`. The sample build is for local tests only; the
-production/release checks reject those values, and `pnpm release` rebuilds a
-clean package without sample commerce settings.
+production/release checks reject those values, and `pnpm release`/`pnpm
+release:live` rebuild clean packages without sample commerce settings.
 
 ### Store graphics
 

@@ -51,8 +51,9 @@ Do not check health, financial/payment, authentication, personal communications,
 location, web history or user activity. The current extension has no account or
 login credentials, does not store payment-card data, does not store voluntary
 self-identification or health information, and keeps no list of visited pages or
-keystroke/click telemetry. Payment data is collected only by the external
-merchant-of-record checkout, not by the extension.
+keystroke/click telemetry. Payment data is collected only by Paddle.com Market
+Ltd, the external merchant of record, on the Paddle.js checkout page opened from
+the extension; it is not collected or stored by the extension itself.
 
 Certify all three required statements:
 
