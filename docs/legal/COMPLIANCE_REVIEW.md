@@ -7,8 +7,9 @@
 Manifest V3 extension
 **Current candidate:** 1.1.0 (adds accessible ARIA/button combobox support,
 the live Paddle.js checkout page, live Paddle price, a private support mailbox
-and a tested optional licence-fulfilment Worker; Paddle account/domain approval
-and deployment of the fulfilment service remain owner actions)
+and a tested optional licence-fulfilment Worker; Paddle domain approval and the
+default payment link are complete, while Paddle account onboarding and
+deployment of the fulfilment service remain owner actions)
 
 > **Important limitation.** This is a diligent internal compliance and risk
 > assessment, not a legal opinion, and it does not create an attorney-client
@@ -73,7 +74,7 @@ support channel and any EU/UK representative remain necessary before launch.
 | Chrome Web Store | Low–Medium | Public policy/terms, listing pack, assets and ZIP prepared; store account actions remain | Submit with the account holder and keep disclosures in sync |
 | Privacy / GDPR | Medium | Self-identification storage removed; consent gate and AES-GCM vault implemented; owner/counsel must still review representative, merchant and support arrangements | Product/dashboard disclosures, processor terms and representative decisions |
 | Security | Low | Initial matcher mis-assignment, tab targeting, message validation and fill-reporting findings were fixed and regression-tested | Keep provenance/release guards and periodic review |
-| Payments / consumer | Medium | Paddle.com Market Ltd selected as MoR; live checkout page, 30-day refund policy, support email and $29/12-month price are configured. A tested D1/Worker fulfilment service is in the repository but not deployed. | Finish Paddle verification/domain approval; confirm legal-entity details and processor terms; deploy the service, add Cloudflare/Resend to the privacy policy and run a real checkout test |
+| Payments / consumer | Medium | Paddle.com Market Ltd selected as MoR; website approval for `stulin.github.io` passed and the default payment link is set. Live Checkout currently returns `transaction_checkout_not_enabled`, which Paddle attributes to incomplete account onboarding. A tested D1/Worker fulfilment service is in the repository but not deployed. | Finish Paddle account onboarding/verification and payout setup; confirm legal-entity details and processor terms; deploy the service and run a real checkout test |
 | Tax / international | Open | Operator residence and target markets unknown | Obtain accountant advice; choose MoR and registrations before selling |
 | Accessibility | Low–Medium | Some ARIA/focus issues | Improve semantics, focus recovery and keyboard operation |
 
@@ -487,9 +488,14 @@ All links were accessed 29 December 2026.
       in the Paddle.js page, checkout URL and private support mailbox.
 - [x] Publish and link the sale terms, 30-day refund policy and private support
       email from the public website.
-- [ ] Complete Paddle account verification and approve `stulin.github.io` under
-      Website approval; resubmit after the root-site fix and set the default
-      payment link.
+- [x] Complete Paddle's website approval for `stulin.github.io` and set the
+      default payment link to
+      `https://stulin.github.io/plugin_new/checkout.html`.
+- [ ] Complete Paddle account onboarding/verification. A live Checkout test on
+      2 January 2027 returned `400 transaction_checkout_not_enabled`; Paddle's
+      error documentation says checkouts remain disabled until account
+      onboarding is complete. Payout setup and any remaining identity/business
+      verification steps also remain owner actions.
 - [x] Diagnose Paddle's "website cannot be verified" rejection: the project
       Pages site returned 200 under `/plugin_new/` but the root
       `https://stulin.github.io/` returned 404. Publish a real ApplyLore landing

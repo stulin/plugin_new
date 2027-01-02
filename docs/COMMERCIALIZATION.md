@@ -106,10 +106,12 @@ The live price ID is used in both `docs/checkout.js` and
 otherwise the checkout and the fulfilment filter would point at different
 prices.
 
-The checkout page itself needs Paddle to approve the domain and a matching
-default payment link. The owner must add the site under **Paddle → My account →
-Settings → Website approval** and set **Checkout → Checkout settings → Default
-payment link** to the checkout page once the domain is approved.
+The Paddle website review for `stulin.github.io` has passed, and the **Default
+payment link** is set to the checkout page. Live Checkout still returns
+`400 transaction_checkout_not_enabled`; Paddle defines this as account
+onboarding not being complete. The owner must finish every remaining
+**Get started / account verification** step before live payments are enabled.
+This is separate from the domain approval and is not a website-code error.
 
 ### License fulfilment at launch
 

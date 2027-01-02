@@ -41,8 +41,9 @@ live observations are available.
 
 - offline Pro key issuance tooling and activation UI (implemented)
 - Paddle MoR checkout page, $29/12-month price, refund policy, support mailbox
-  and listing packet (implemented; Paddle account/domain approval remains an
-  owner operation)
+  and listing packet (implemented; website approval and default payment link
+  are complete, while Paddle account onboarding/verification remains an owner
+  operation)
 - local interaction metrics without telemetry (optional, privacy review needed)
 - coach/university seat packs or regional rule packs after demand validation
 - payment-provider fulfilment automation with update/retry/idempotency tests

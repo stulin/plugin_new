@@ -21,6 +21,8 @@ Copilot or any other job-autofill extension.
   · ZIP SHA-256 `2066b7ba6ed7ba6754e452418fe9cbd330e878f5a5292a96a602ee7bd4ed4ad4`
 - Public landing page: [stulin.github.io](https://stulin.github.io/)
   (source: [stulin/stulin.github.io](https://github.com/stulin/stulin.github.io))
+- Paddle: website approval passed and the default payment link is set; live
+  Checkout remains disabled until account onboarding/verification is complete.
 - Store packet: [`store/listing.md`](store/listing.md)
 - Compliance review: [`docs/legal/COMPLIANCE_REVIEW.md`](docs/legal/COMPLIANCE_REVIEW.md)
 - Commercial runbook: [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md)

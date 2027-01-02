@@ -149,8 +149,10 @@ United States, Canada, Australia and New Zealand while that review is completed.
       declarations.
 - [x] Configure the live Paddle price, client-side token, Paddle.js checkout
       page, support email and live release build (`pnpm release:live`).
-- [ ] Complete Paddle account verification and approve `stulin.github.io` under
-      Website approval; set the default payment link.
+- [x] Complete Paddle website approval for `stulin.github.io` and set the default
+      payment link to the checkout page.
+- [ ] Complete Paddle account onboarding/verification and payout setup; live
+      Checkout currently returns `transaction_checkout_not_enabled`.
 - [ ] Review and accept the final brand/trademark, privacy and sale-term
       sign-off in `docs/legal/COMPLIANCE_REVIEW.md`.
 - [ ] Submit for review and monitor the developer email.
