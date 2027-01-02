@@ -15,6 +15,7 @@ describe("live storefront and Paddle checkout", () => {
   };
   const checkoutJs = read("docs/checkout.js");
   const checkoutHtml = read("docs/checkout.html");
+  const pricing = read("docs/pricing.html");
   const homepage = read("docs/index.html");
   const privacy = read("docs/privacy.html");
   const terms = read("docs/terms.html");
@@ -44,8 +45,15 @@ describe("live storefront and Paddle checkout", () => {
   });
 
   it("publishes the price, refund route and private contact across the site", () => {
+    expect(pricing).toContain("<title>Pricing · ApplyLore</title>");
+    expect(pricing).toContain("$29");
+    expect(pricing).toContain("12-month");
+    expect(pricing).toContain('href="checkout.html"');
+    expect(pricing).toContain('href="refund.html"');
+    expect(pricing).toContain("Paddle.com Market Ltd");
     expect(homepage).toContain('href="checkout.html"');
     expect(homepage).toContain('href="refund.html"');
+    expect(homepage).toContain('href="pricing.html"');
     expect(homepage).toContain("$29");
     expect(homepage).toContain("mailto:5linruihao@gmail.com");
     expect(refund).toContain("30-day");
