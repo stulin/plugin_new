@@ -3,5 +3,9 @@ dist/
 coverage/
 tests/artifacts/
 release/
+services/fulfillment/dist/
+services/fulfillment/.wrangler/
+services/fulfillment/.dev.vars
+services/fulfillment/.dev.vars.*
 *.log
 .DS_Store

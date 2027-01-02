@@ -33,7 +33,8 @@
         <div class="callout">
           ApplyLore is local-first. The extension has no account system, no analytics and no
           developer-operated server. Your profile and saved answers are encrypted on your device
-          and are not sent to us.
+          and are not sent to us. The optional purchase/licence service described in Section 6 is
+          separate from the extension and never receives your vault or profile.
         </div>
 
         <h2>1. Who we are</h2>
@@ -177,6 +178,15 @@
           The key contains an opaque license/order identifier and dates, not your email address. It
           is not your vault passphrase. You can remove it from the Pro screen.
         </p>
+        <p>
+          If automated license delivery is enabled, our delivery endpoint receives the
+          transaction and customer identifiers from Paddle and stores an opaque transaction ID,
+          delivery status, timestamps and any error code. It does not store your email address;
+          it asks Paddle for the email address on your customer record and passes that address to
+          our email provider solely to send the license message. A temporary copy of the signed license
+          key is kept only until the email provider accepts the message, then cleared. The
+          extension never sends your vault or profile to this endpoint.
+        </p>
 
         <h2>7. Support and public communications</h2>
         <p>
@@ -191,11 +201,13 @@
         <h2>8. Sharing and processors</h2>
         <p>
           We do not share profile data with third parties. Limited service-provider data may be
-          processed by (a) Paddle and its payment/tax providers for a Pro
-          purchase, and (b) GitHub for issue hosting and source collaboration. Those providers
-          operate under their own terms and privacy notices. If we are legally required to
-          disclose information, we may do so to the extent required by law, but the extension
-          itself does not give us access to your vault.
+          processed by (a) Paddle and its payment/tax providers for a Pro purchase, (b)
+          Cloudflare for hosting the license-delivery endpoint and its D1 database and Resend
+          for transmitting the transactional license email, when automated delivery is enabled,
+          and (c) GitHub for issue hosting and source collaboration. Those providers operate
+          under their own terms and privacy notices. If we are legally required to disclose
+          information, we may do so to the extent required by law, but the extension itself
+          does not give us access to your vault.
         </p>
 
         <h2>9. Retention</h2>
@@ -211,6 +223,13 @@
           <li>
             <strong>License key</strong> remains locally until you remove it or uninstall the
             extension. The merchant keeps transaction records as required by law.
+          </li>
+          <li>
+            <strong>Delivery records</strong> contain an opaque transaction/customer identifier,
+            status, attempt count, timestamps, error code and email-provider message ID, not
+            your email address. Temporary license keys are cleared after the email is accepted.
+            These records are kept only as long as needed for delivery, support, fraud
+            prevention and accounting/tax obligations.
           </li>
           <li>
             <strong>Support messages</strong> are kept only as long as needed to resolve the

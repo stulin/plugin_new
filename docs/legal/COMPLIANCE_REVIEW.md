@@ -6,9 +6,9 @@
 **Review type:** Internal product-compliance assessment for a pre-release Chrome
 Manifest V3 extension
 **Current candidate:** 1.1.0 (adds accessible ARIA/button combobox support,
-the live Paddle.js checkout page, live Paddle price and a private support
-mailbox; Paddle account/domain approval and licence-fulfilment operations remain
-owner actions)
+the live Paddle.js checkout page, live Paddle price, a private support mailbox
+and a tested optional licence-fulfilment Worker; Paddle account/domain approval
+and deployment of the fulfilment service remain owner actions)
 
 > **Important limitation.** This is a diligent internal compliance and risk
 > assessment, not a legal opinion, and it does not create an attorney-client
@@ -73,7 +73,7 @@ support channel and any EU/UK representative remain necessary before launch.
 | Chrome Web Store | Low–Medium | Public policy/terms, listing pack, assets and ZIP prepared; store account actions remain | Submit with the account holder and keep disclosures in sync |
 | Privacy / GDPR | Medium | Self-identification storage removed; consent gate and AES-GCM vault implemented; owner/counsel must still review representative, merchant and support arrangements | Product/dashboard disclosures, processor terms and representative decisions |
 | Security | Low | Initial matcher mis-assignment, tab targeting, message validation and fill-reporting findings were fixed and regression-tested | Keep provenance/release guards and periodic review |
-| Payments / consumer | Medium | Paddle.com Market Ltd selected as MoR; live checkout page, 30-day refund policy, support email and $29/12-month price are configured. Paddle account/domain approval and automated fulfilment are still pending. | Finish Paddle verification/domain approval; confirm legal-entity details and processor terms; add a webhook/email licence fulfilment service before scaling |
+| Payments / consumer | Medium | Paddle.com Market Ltd selected as MoR; live checkout page, 30-day refund policy, support email and $29/12-month price are configured. A tested D1/Worker fulfilment service is in the repository but not deployed. | Finish Paddle verification/domain approval; confirm legal-entity details and processor terms; deploy the service, add Cloudflare/Resend to the privacy policy and run a real checkout test |
 | Tax / international | Open | Operator residence and target markets unknown | Obtain accountant advice; choose MoR and registrations before selling |
 | Accessibility | Low–Medium | Some ARIA/focus issues | Improve semantics, focus recovery and keyboard operation |
 
@@ -491,8 +491,19 @@ All links were accessed 29 December 2026.
       Website approval; set the default payment link.
 - [x] Build the live-commerce extension ZIP with the real checkout URL and
       support email; `pnpm release:live` verifies both values entered the bundle.
-- [ ] Run a real post-approval checkout test and automate `transaction.completed`
-      licence fulfilment (or document the manual first-sales process).
+- [x] Implement and test the optional `transaction.completed` fulfilment Worker:
+      raw-body HMAC verification, exact price match, transaction-keyed
+      idempotency, D1 queue, background/cron processing, capped retries,
+      P-256 license reuse across retries, Resend idempotency key, no buyer email
+      in D1 and stale-lease recovery (12 tests, including a real SQLite D1
+      adapter and offline license verification).
+- [ ] Deploy the fulfilment service with Cloudflare D1/Worker, a Resend-verified
+      sender domain, a `customer.read` Paddle API key and the Paddle
+      notification destination; confirm the Cloudflare/Resend processors in the
+      published privacy policy and execute processor terms; run a real
+      low-value checkout test.
+- [ ] Keep the manual `scripts/issue-license.mjs` + Gmail process as fallback
+      until the automated path is live and verified.
 - [ ] Confirm the operator's legal-entity name/address and trader disclosures
       requested by Paddle/Chrome Web Store.
 - [x] Use reserved test values (`https://checkout.example.com/applylore-pro`

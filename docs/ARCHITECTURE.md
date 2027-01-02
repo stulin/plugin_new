@@ -149,6 +149,32 @@ support the post-purchase and Paddle-verification flow. `config/commerce.live.js
 contains the public checkout URL and support email used by `pnpm release:live`;
 the live client-side token and price ID live in the public checkout script.
 
+## License-fulfilment service
+
+`services/fulfillment/` is an optional Cloudflare Worker and D1 service outside
+the extension package, built with
+`pnpm fulfillment:build`. It is not part of the Chrome ZIP and has no access to
+the vault. A Paddle `transaction.completed` webhook is accepted only after HMAC
+verification of the raw body and only when the transaction contains the live
+price ID. The webhook inserts a transaction-keyed D1 row and returns
+immediately; Paddle gives an endpoint five seconds to respond.
+
+The same Worker processes the row in a background task and through a
+once-per-minute cron trigger. Processing fetches the buyer address from
+Paddle's customer API, signs the same offline P-256 license format used by the
+extension, emails it through Resend, and records the result. Retries use the
+stored token and a transaction-derived Resend idempotency key; transient
+failures use capped exponential backoff. The D1 row contains opaque Paddle IDs,
+delivery metadata and (until the email is accepted) the temporary license key,
+but not the buyer email. Manual issuance with `scripts/issue-license.mjs`
+remains the fallback.
+
+See [`services/fulfillment/README.md`](../services/fulfillment/README.md) for
+the deployment, secret, Paddle-notification, verification and requeue runbook.
+The service is implemented and tested in the repository but is not active
+until the owner deploys it with their own Cloudflare, Resend and Paddle
+credentials.
+
 ## Extension points
 
 1. Broaden accessible combobox coverage with first-party observations of

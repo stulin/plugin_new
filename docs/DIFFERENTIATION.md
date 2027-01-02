@@ -21,7 +21,7 @@ project or any audited third-party extension. The public brand is ApplyLore.
 | Sensitive data | Voluntary self-identification is not stored or filled; work authorization is candidate-only and never default-checked; existing values are never default-selected |
 | Fill safety | Native prototype setters, event dispatch, value verification after writing, accessible ARIA/button combobox selection and verification, explicit unsupported results for constrained/non-ARIA widgets, stale-node detection |
 | Tab safety | Active tab is re-resolved before scan/fill; tab switch/navigation invalidates the queue; the test-only `?tab=` hook is compiled out of production |
-| Runtime | No npm runtime dependencies, no developer server, no remote code, no telemetry and no network APIs in extension source |
+| Runtime | No npm runtime dependencies, no remote code, no telemetry and no network APIs in extension source; the optional purchase/licence-delivery Worker is outside the extension |
 | Permissions | `storage`, `sidePanel`; no fixed host permissions; content scripts scoped to six host patterns across four ATS vendors |
 | Release | Clean-build ZIP, SHA-256 manifest, runtime file allowlist, manifest allowlist and remote-code checks |
 

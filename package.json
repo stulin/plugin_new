@@ -13,10 +13,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node scripts/e2e-extension.mjs",
-    "test:all": "tsc --noEmit && vitest run && node scripts/e2e-extension.mjs",
+    "test:all": "tsc --noEmit && vitest run && node scripts/build-fulfillment.mjs && node scripts/e2e-extension.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
     "release": "node scripts/package-release.mjs",
-    "release:live": "node scripts/release-live.mjs"
+    "release:live": "node scripts/release-live.mjs",
+    "fulfillment:build": "node scripts/build-fulfillment.mjs",
+    "fulfillment:test": "vitest run tests/fulfillment.test.ts"
   },
   "devDependencies": {
     "@types/chrome": "0.2.9",

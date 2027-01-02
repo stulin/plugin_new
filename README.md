@@ -22,6 +22,7 @@ Copilot or any other job-autofill extension.
 - Store packet: [`store/listing.md`](store/listing.md)
 - Compliance review: [`docs/legal/COMPLIANCE_REVIEW.md`](docs/legal/COMPLIANCE_REVIEW.md)
 - Commercial runbook: [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md)
+- License fulfilment service: [`services/fulfillment/README.md`](services/fulfillment/README.md)
 
 The code, release package and store graphics are locally verifiable. Account
 holder actions still required before publication are listed in the compliance
@@ -41,9 +42,12 @@ review and the store submission checklist.
   Free includes three; an optional offline-verified Pro license removes the
   limit. Pro verification uses an embedded P-256 public key and does not require
   an account or network connection.
-- **Narrow, inspectable architecture.** No developer server, analytics,
+- **Narrow, inspectable extension architecture.** No account, analytics,
   telemetry, remote code, external fonts, AI/API calls or runtime npm packages.
-  No automatic Submit/Continue and no CAPTCHA/login bypass.
+  Profile data never leaves the extension; the separately deployed optional
+  license-fulfilment Worker only handles a paid order's transaction/customer
+  identifiers and delivery email. No automatic Submit/Continue and no
+  CAPTCHA/login bypass.
 - **Automated provenance and release guards.** Source tests and the release
   checker reject risky upstream identifiers, extra permissions, broadened host
   matches, third-party runtime imports, network APIs, remote assets and
@@ -94,7 +98,8 @@ recorded.
 
 ## Development
 
-Requirements: Node.js 20+ and pnpm on `PATH`.
+Requirements: Node.js 24+ (the fulfilment tests use the built-in `node:sqlite`
+module) and pnpm on `PATH`.
 
 ```bash
 pnpm install
@@ -106,18 +111,23 @@ pnpm release
 ```
 
 - `pnpm test`: Vitest unit tests for profile normalization, vault encryption,
-  licenses, matching, scanning, protocol validation and filling.
+  licenses, matching, scanning, protocol validation, filling and Paddle
+  fulfillment.
 - `pnpm test:e2e`: builds a test-hook variant, loads `dist/` into Chromium via
   Playwright and exercises vault creation, import, scan, saved answers, fill,
   accessible combobox selection, sensitive-field protection, sample commerce
   CTAs and no-submit behaviour against an original synthetic Workday-style
   fixture. It also captures store-source screenshots.
-- `pnpm test:all`: typecheck + unit tests + E2E.
+- `pnpm test:all`: typecheck + unit tests + fulfilment bundle + E2E.
 - `pnpm release`: clean production build (no test hooks), release checks and a
   store ZIP under `release/` with a SHA-256 file and manifest.
 - `pnpm release:live`: the final live-commerce build using
   `config/commerce.live.json`; embeds the checkout page URL and private support
   email and verifies that both reached the bundle.
+- `pnpm fulfillment:test`: tests the optional license-delivery Worker against an
+  ephemeral SQLite database.
+- `pnpm fulfillment:build`: bundles the optional Worker to the gitignored
+  `services/fulfillment/dist/worker.js`.
 - `pnpm verify:dist`: checks the built runtime file set, manifest, permissions
   and absence of remote/network code. Run it after `pnpm build`.
 

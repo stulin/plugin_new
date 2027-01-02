@@ -1,0 +1,31 @@
+name = "applylore-license-fulfillment"
+main = "dist/worker.js"
+compatibility_date = "2027-01-02"
+workers_dev = true
+
+# Paddle requires a response within five seconds. The webhook verifies and
+# enqueues immediately; cron and the background task perform delivery.
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+PADDLE_PRICE_ID = "pri_01mbam5xqh26hjyzeje8d2k5af"
+PADDLE_API_BASE = "https://api.paddle.com"
+LICENSE_DAYS = "365"
+SITE_URL = "https://stulin.github.io/plugin_new/"
+SUPPORT_EMAIL = "5linruihao@gmail.com"
+PADDLE_SIGNATURE_TOLERANCE_SECONDS = "300"
+MAX_FULFILLMENT_ATTEMPTS = "12"
+FULFILLMENT_LEASE_SECONDS = "60"
+FULFILLMENT_RETRY_BASE_SECONDS = "60"
+
+# Replace after: npx wrangler d1 create applylore-license
+[[d1_databases]]
+binding = "DB"
+database_name = "applylore-license"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Secrets are set with `wrangler secret put` and must not be committed:
+# PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, RESEND_API_KEY, EMAIL_FROM,
+# LICENSE_PRIVATE_JWK_B64.

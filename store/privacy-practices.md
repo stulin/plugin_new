@@ -80,8 +80,11 @@ network API usage. The release check fails if any of those properties change.
   user-created passphrase with PBKDF2-HMAC-SHA256 (600,000 iterations, random
   salt). A derived session key lives in Chrome's in-memory
   `storage.session` only during the browser session.
-- There is no developer-operated server, account, analytics, advertising,
-  tracking pixel, external font or telemetry component.
+- The extension has no developer-operated server, account, analytics,
+  advertising, tracking pixel, external font or telemetry component. The
+  optional purchase/licence-delivery Worker is outside the extension and
+  receives only Paddle order/customer identifiers and the delivery email, never
+  the vault or profile.
 - The extension does not auto-select sensitive work-authorization fields,
   legal/consent/signature fields, family/citizenship/birth/identifier fields,
   self-identification fields or fields that already contain a value.

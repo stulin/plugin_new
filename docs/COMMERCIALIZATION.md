@@ -49,10 +49,12 @@ provider can handle sales tax/VAT, card data, invoices, chargebacks and refunds.
 
 Paddle does not provide the offline signed keys used by ApplyLore. The first
 fulfilment can be manual: seller receives the Paddle sale notification, issues a
-signed token with the offline issuer script, and emails it to the buyer. Later,
-automate that step with a small fulfilment service controlled by the operator.
-Any such service and the checkout provider are data processors/controllers and
-must be added to the privacy policy and processor agreements before launch.
+signed token with the offline issuer script, and emails it to the buyer. The
+automation for that step is implemented in [`services/fulfillment/`](../services/fulfillment/README.md),
+but must be deployed and tested by the operator before it replaces the manual
+path. The fulfilment service, checkout provider and email provider are data
+processors/controllers and must be covered by the privacy policy and processor
+agreements before the automated path handles customer purchases.
 
 ## Building with a real checkout link
 
@@ -98,6 +100,11 @@ This command reads `config/commerce.live.json`, injects the checkout URL and
 support email into the extension, runs the release checks and verifies that both
 values reached the built bundle. It does not use the sample values.
 
+The live price ID is used in both `docs/checkout.js` and
+`services/fulfillment/wrangler.toml`. Update both if the Pro price is replaced;
+otherwise the checkout and the fulfilment filter would point at different
+prices.
+
 The checkout page itself needs Paddle to approve the domain and a matching
 default payment link. The owner must add the site under **Paddle → My account →
 Settings → Website approval** and set **Checkout → Checkout settings → Default
@@ -105,12 +112,32 @@ payment link** to the checkout page once the domain is approved.
 
 ### License fulfilment at launch
 
-Paddle does not generate ApplyLore's offline license keys. For the first launch,
-the seller must monitor Paddle transactions, issue the signed token with
-`scripts/issue-license.mjs`, and email it to the address used at checkout,
-normally within one business day. The checkout success page states this delivery
-target. Before scaling, implement a `transaction.completed` webhook/email
-fulfilment service and update the privacy/processor documentation.
+Paddle does not generate ApplyLore's offline license keys. Two paths exist:
+
+- **Manual fallback (available now).** The seller monitors Paddle transactions,
+  issues the signed token with `scripts/issue-license.mjs`, and emails it to the
+  address used at checkout. The checkout success page states a one-business-day
+  target.
+- **Automated delivery (implemented, not yet deployed).** The Worker service in
+  [`services/fulfillment/`](../services/fulfillment/README.md) verifies the
+  `Paddle-Signature`, matches the live price ID, stores an idempotent D1 job,
+  returns to Paddle immediately, then looks up the buyer email, signs the
+  365-day license and sends it through Resend with retries and a cron sweep.
+  It is outside the extension and receives no vault or profile data.
+
+To activate automation, the owner must create the Cloudflare D1/Worker,
+configure a Resend sending domain and keys, create a Paddle API key restricted
+to `customer.read`, and add the Paddle notification destination. Follow the
+full runbook in [`services/fulfillment/README.md`](../services/fulfillment/README.md).
+Until that is done, keep the manual process and the one-business-day wording.
+Before enabling automated delivery, add Cloudflare/Resend to the privacy-policy
+processor list and review the processor terms.
+
+The Worker returns before the email is sent so Paddle's five-second delivery
+deadline is not blocked on external APIs. D1 rows do not store the buyer email;
+the temporary license token is cleared after a successful send. Permanent
+failures (for example an unverified sender or revoked API key) stop retrying
+and remain visible as `failed` for operator requeue.
 
 ## Development and test samples
 
@@ -149,16 +176,16 @@ Generate the issuer key pair once with an ECDSA P-256 key. Only the public
 password manager or restricted secrets directory, and never paste it into an
 issue, commit or extension file.
 
-The current workstation has the issuer material under
-`G:\dsp_workSpace\_secrets\plugin_new-license\`; the private file is intentionally
-not in `plugin_new`. Back it up securely. If it is lost, existing keys remain
-valid but new keys require a public-key rotation and extension update.
+The issuer material is kept outside this repository in a restricted local
+secrets directory; the private file is intentionally not in `plugin_new`. Back
+it up securely. If it is lost, existing keys remain valid but new keys require a
+public-key rotation and extension update.
 
 Example on Windows:
 
 ```powershell
 $node = "C:\Users\lrh\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
-$env:APPLYLORE_LICENSE_PRIVATE_KEY_FILE = "G:\dsp_workSpace\_secrets\plugin_new-license\license-issuer.jwk.json"
+$env:APPLYLORE_LICENSE_PRIVATE_KEY_FILE = "<path-to-license-issuer.jwk.json>"
 & $node scripts\issue-license.mjs --sub "order-2026-0001" --days 365
 ```
 

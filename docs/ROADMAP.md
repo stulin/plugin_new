@@ -41,11 +41,13 @@ live observations are available.
 
 - offline Pro key issuance tooling and activation UI (implemented)
 - Paddle MoR checkout page, $29/12-month price, refund policy, support mailbox
-  and listing packet (implemented; Paddle account/domain approval and
-  automated licence fulfilment remain owner operations)
+  and listing packet (implemented; Paddle account/domain approval remains an
+  owner operation)
 - local interaction metrics without telemetry (optional, privacy review needed)
 - coach/university seat packs or regional rule packs after demand validation
-- payment-provider fulfilment automation with updated privacy/processor terms
+- payment-provider fulfilment automation with update/retry/idempotency tests
+  (implemented in `services/fulfillment`; Cloudflare/Resend deployment and
+  privacy/processor updates remain owner operations)
 
 ## Release gates
 
