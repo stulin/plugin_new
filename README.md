@@ -17,7 +17,8 @@ Copilot or any other job-autofill extension.
 - Version: `1.1.0` (store candidate with the live Paddle checkout page and
   private support email integrated)
 - License: MIT (see [`LICENSE`](LICENSE))
-- Previous public candidate: [ApplyLore v1.0.0](https://github.com/stulin/plugin_new/releases/tag/v1.0.0)
+- Current release candidate: [ApplyLore v1.1.0](https://github.com/stulin/plugin_new/releases/tag/v1.1.0)
+  · ZIP SHA-256 `2066b7ba6ed7ba6754e452418fe9cbd330e878f5a5292a96a602ee7bd4ed4ad4`
 - Store packet: [`store/listing.md`](store/listing.md)
 - Compliance review: [`docs/legal/COMPLIANCE_REVIEW.md`](docs/legal/COMPLIANCE_REVIEW.md)
 - Commercial runbook: [`docs/COMMERCIALIZATION.md`](docs/COMMERCIALIZATION.md)
