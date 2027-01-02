@@ -17,7 +17,7 @@ manifest name and the build from `pnpm release`; do not edit the uploaded ZIP.
 
 **Pricing:** Free core; optional ApplyLore Pro 12-month license for USD 29.00, one-time, no auto-renewal.
 
-**Homepage URL:** `https://stulin.github.io/plugin_new/`
+**Homepage URL:** `https://stulin.github.io/`
 
 **Privacy policy URL:** `https://stulin.github.io/plugin_new/privacy.html`
 

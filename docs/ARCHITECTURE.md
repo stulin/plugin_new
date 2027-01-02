@@ -150,6 +150,13 @@ support the post-purchase and Paddle-verification flow. `config/commerce.live.js
 contains the public checkout URL and support email used by `pnpm release:live`;
 the live client-side token and price ID live in the public checkout script.
 
+The brand landing page at `https://stulin.github.io/` is served from the separate
+public repository `stulin/stulin.github.io`. GitHub Pages project sites only
+occupy their repository path (`/plugin_new/`), so the root required for Paddle
+website verification needs this separate user-site repository. The root page is
+static, links to the pricing, checkout and policy pages under `/plugin_new/`,
+and has its own copy of the icon, screenshots and stylesheet.
+
 ## License-fulfilment service
 
 `services/fulfillment/` is an optional Cloudflare Worker and D1 service outside

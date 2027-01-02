@@ -488,7 +488,14 @@ All links were accessed 29 December 2026.
 - [x] Publish and link the sale terms, 30-day refund policy and private support
       email from the public website.
 - [ ] Complete Paddle account verification and approve `stulin.github.io` under
-      Website approval; set the default payment link.
+      Website approval; resubmit after the root-site fix and set the default
+      payment link.
+- [x] Diagnose Paddle's "website cannot be verified" rejection: the project
+      Pages site returned 200 under `/plugin_new/` but the root
+      `https://stulin.github.io/` returned 404. Publish a real ApplyLore landing
+      page at the root from the public `stulin/stulin.github.io` repository; the
+      root, canonical page, pricing/policy links and images are live and return
+      200.
 - [x] Build the live-commerce extension ZIP with the real checkout URL and
       support email; `pnpm release:live` verifies both values entered the bundle.
 - [x] Implement and test the optional `transaction.completed` fulfilment Worker:

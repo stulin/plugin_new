@@ -84,6 +84,7 @@ Do not submit it as one.
 - Product: `ApplyLore Pro`
 - Price: **USD 29.00**, one-time, 12-month license, no auto-renewal
 - Live Price ID: `pri_01mbam5xqh26hjyzeje8d2k5af`
+- Root landing page: `https://stulin.github.io/` (GitHub Pages user site)
 - Checkout page: `https://stulin.github.io/plugin_new/checkout.html`
 - Success page: `https://stulin.github.io/plugin_new/thanks.html`
 - Support / privacy mailbox: `5linruihao@gmail.com`

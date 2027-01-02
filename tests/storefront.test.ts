@@ -56,6 +56,9 @@ describe("live storefront and Paddle checkout", () => {
     expect(homepage).toContain('href="pricing.html"');
     expect(homepage).toContain("$29");
     expect(homepage).toContain("mailto:5linruihao@gmail.com");
+    expect(homepage).toContain("no backend for your profile");
+    expect(checkoutHtml).toContain("No developer server for profile data; no in-extension analytics");
+    expect(checkoutHtml).not.toContain("No developer server or analytics");
     expect(refund).toContain("30-day");
     expect(refund).toContain("mailto:5linruihao@gmail.com");
     for (const page of [privacy, terms, refund, checkoutHtml]) {
